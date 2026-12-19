@@ -67,9 +67,7 @@ export const LineDetail = ({ shortName }: Props) => {
           ) : data == null ? null : data.vehicles.length > 0 ? (
             <Stack direction="row" gap="sm" align="center">
               <Badge>Ao vivo</Badge>
-              <Text variant="caption">
-                {data.vehicles.length} {data.vehicles.length === 1 ? "ônibus" : "ônibus"}
-              </Text>
+              <Text variant="caption">{data.vehicles.length} ônibus</Text>
             </Stack>
           ) : (
             <Badge variant="secondary">Apenas programado</Badge>

@@ -1,6 +1,6 @@
 import { fetchVehicles } from "@/shared/api/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
+import { json, mockFetch, requestUrl } from "./helpers/fetch";
 const sample = [
   {
     vehicle_id: "B11622",
@@ -15,17 +15,9 @@ const sample = [
 ];
 
 describe("fetchVehicles", () => {
+  let fetchMock: ReturnType<typeof mockFetch>;
   beforeEach(() => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        async () =>
-          new Response(JSON.stringify(sample), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          }),
-      ),
-    );
+    fetchMock = mockFetch(() => json(sample));
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -35,11 +27,16 @@ describe("fetchVehicles", () => {
     const data = await fetchVehicles({ freshSeconds: 120 });
     expect(data).toHaveLength(1);
     expect(data[0]?.vehicle_id).toBe("B11622");
+    expect(requestUrl(fetchMock).searchParams.get("fresh_seconds")).toBe("120");
   });
 
   it("encodes line_id", async () => {
     await fetchVehicles({ lineId: "485" });
-    const url = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
-    expect(String(url)).toContain("line_id=485");
+    expect(requestUrl(fetchMock).searchParams.get("line_id")).toBe("485");
+  });
+
+  it("throws ApiError on 5xx", async () => {
+    fetchMock.mockImplementation(() => json({ detail: "boom" }, 500));
+    await expect(fetchVehicles()).rejects.toMatchObject({ name: "ApiError", status: 500 });
   });
 });

@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("maplibre-gl", () => ({ default: {} }));
-
-import { defaultDirection, fmtDeparture, sortOptions } from "@/app/commute/commute-board";
+import { defaultDirection, fmtDeparture, fmtDistance, sortOptions } from "@/features/commute/logic";
+import { loadPlaces, savePlace } from "@/features/commute/places";
 import { fetchDirectLines } from "@/shared/api/direct-lines";
 import type { DirectLine } from "@/shared/api/direct-lines";
-import { loadPlaces, savePlace } from "@/shared/storage/places";
+import { mockFetch, requestUrl } from "./helpers/fetch";
 
 const option = (short: string, door: number): DirectLine =>
   ({ short_name: short, door_to_door_seconds: door }) as DirectLine;
@@ -36,6 +35,13 @@ describe("fmtDeparture", () => {
   });
 });
 
+describe("fmtDistance", () => {
+  it("switches to km from 1000 m", () => {
+    expect(fmtDistance(78.4)).toBe("78 m");
+    expect(fmtDistance(1250)).toBe("1.3 km");
+  });
+});
+
 describe("places storage", () => {
   beforeEach(() => window.localStorage.clear());
 
@@ -58,14 +64,13 @@ describe("places storage", () => {
 
 describe("fetchDirectLines", () => {
   it("builds the query string", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response("[]", { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = mockFetch();
     await fetchDirectLines(
       { lat: -22.9, lon: -43.2 },
       { lat: -22.91, lon: -43.23 },
       { radiusM: 300 },
     );
-    const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    const url = requestUrl(fetchMock);
     expect(url.pathname).toBe("/trips/direct");
     expect(Object.fromEntries(url.searchParams)).toEqual({
       from_lat: "-22.9",

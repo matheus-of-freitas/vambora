@@ -188,7 +188,9 @@ const ItineraryDetail = ({ itinerary }: { itinerary: Itinerary }) => {
         <Badge variant="secondary">
           {itinerary.transfers === 0
             ? "Sem baldeação"
-            : `${itinerary.transfers} baldeação${itinerary.transfers > 1 ? "s" : ""}`}
+            : itinerary.transfers === 1
+              ? "1 baldeação"
+              : `${itinerary.transfers} baldeações`}
         </Badge>
         {hasTight ? <Badge variant="destructive">Conexão apertada</Badge> : null}
       </Stack>

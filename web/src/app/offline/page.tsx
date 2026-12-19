@@ -1,4 +1,4 @@
-import { OfflineClient } from "./offline-client";
+import { OfflineClient } from "@/features/offline/offline-client";
 
 export const dynamic = "force-static";
 export const metadata = {

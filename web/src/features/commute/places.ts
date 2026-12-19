@@ -11,6 +11,8 @@ export interface Place {
   lon: number;
 }
 
+export const PLACE_LABEL: Record<PlaceKey, string> = { casa: "Casa", uerj: "UERJ" };
+
 const STORAGE_KEY = "vambora:places:v1";
 
 // UERJ campus Maracanã (Pavilhão João Lyra Filho, Rua São Francisco Xavier 524).

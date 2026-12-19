@@ -1,4 +1,4 @@
-import { CommuteBoard } from "./commute-board";
+import { CommuteBoard } from "@/features/commute/commute-board";
 
 const Page = () => <CommuteBoard />;
 

@@ -1,7 +1,5 @@
+import { ApiError, api, apiBaseUrl, unwrap } from "./http";
 import type { Schemas } from "./openapi";
-
-const baseUrl = (): string =>
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:8002";
 
 // SnapshotLatest is a backend DTO (generated). The OfflineBundle below is NOT
 // an OpenAPI schema — it's the gzipped JSON blob the bundle endpoint streams,
@@ -42,20 +40,35 @@ export interface OfflineBundle {
 
 export const fetchSnapshotLatest = async (
   options: { signal?: AbortSignal } = {},
-): Promise<SnapshotLatest | null> => {
-  const response = await fetch(`${baseUrl()}/snapshots/latest`, { signal: options.signal });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`snapshots/latest: HTTP ${response.status}`);
-  return (await response.json()) as SnapshotLatest;
-};
+): Promise<SnapshotLatest | null> =>
+  unwrap("snapshots/latest", await api.GET("/snapshots/latest", { signal: options.signal }), {
+    nullOn404: true,
+  });
 
-// The backend serves the bundle gzipped with Content-Encoding: gzip, so the
-// browser inflates it transparently and this is plain JSON.
+// The bundle is a gzipped JSON blob (Content-Encoding: gzip, inflated by the
+// browser), not an OpenAPI DTO, so it's fetched directly and validated here.
 export const fetchBundle = async (
   url: string,
   options: { signal?: AbortSignal } = {},
 ): Promise<OfflineBundle> => {
-  const response = await fetch(`${baseUrl()}${url}`, { signal: options.signal });
-  if (!response.ok) throw new Error(`snapshot bundle: HTTP ${response.status}`);
-  return (await response.json()) as OfflineBundle;
+  const response = await fetch(`${apiBaseUrl()}${url}`, { signal: options.signal });
+  if (!response.ok) throw new ApiError("snapshot bundle", response.status);
+  const body: unknown = await response.json();
+  if (!isOfflineBundle(body))
+    throw new ApiError("snapshot bundle", response.status, "malformed bundle");
+  return body;
 };
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Structural check of the bundle's top level before it's cached offline. */
+export const isOfflineBundle = (v: unknown): v is OfflineBundle =>
+  isRecord(v) &&
+  isRecord(v.meta) &&
+  typeof v.meta.version === "string" &&
+  Array.isArray(v.routes) &&
+  Array.isArray(v.stops) &&
+  isRecord(v.line_shapes) &&
+  isRecord(v.headways) &&
+  isRecord(v.stop_lines);

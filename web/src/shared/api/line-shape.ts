@@ -1,10 +1,13 @@
 import { getBundle } from "@/shared/storage/bundle";
+import { api, unwrap } from "./http";
 
-// FeatureCollection of LineStrings — one per distinct shape on the line.
-export type ShapeFeatureCollection = GeoJSON.FeatureCollection<GeoJSON.LineString>;
-
-const baseUrl = (): string =>
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:8002";
+// GeoJSON FeatureCollection of LineStrings, one per distinct shape on the line.
+// The backend's LineStringCollectionDTO must stay assignable to this (checked
+// by `unwrap`'s return below), so a contract drift fails `pnpm typecheck`.
+export type ShapeFeatureCollection = GeoJSON.FeatureCollection<
+  GeoJSON.LineString,
+  Record<string, string>
+>;
 
 const shapeFromBundle = async (shortName: string): Promise<ShapeFeatureCollection | null> => {
   const bundle = await getBundle();
@@ -24,12 +27,15 @@ export const fetchLineShape = async (
   shortName: string,
   options: { signal?: AbortSignal } = {},
 ): Promise<ShapeFeatureCollection | null> => {
-  const url = new URL(`${baseUrl()}/lines/${encodeURIComponent(shortName)}/shape`);
   try {
-    const response = await fetch(url, { signal: options.signal });
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error(`line shape: HTTP ${response.status}`);
-    return (await response.json()) as ShapeFeatureCollection;
+    return unwrap(
+      "line shape",
+      await api.GET("/lines/{short_name}/shape", {
+        params: { path: { short_name: shortName } },
+        signal: options.signal,
+      }),
+      { nullOn404: true },
+    );
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
     // Network failed — serve the route geometry from the offline bundle.

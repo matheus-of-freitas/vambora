@@ -44,6 +44,7 @@ test("sw.js is a valid, installable service worker", async ({ page }) => {
 
 test("offline page renders the pt-BR fallback", async ({ page }) => {
   await page.goto("/offline");
-  await expect(page.locator("h1")).toContainText("Sem conexão");
-  await expect(page.locator("body")).toContainText("favoritos");
+  await expect(page.locator("h1")).toContainText("Uso offline");
+  await expect(page.locator("body")).toContainText(/sem conexão/i);
+  await expect(page.getByRole("button", { name: /Baixar dados/ })).toBeVisible();
 });

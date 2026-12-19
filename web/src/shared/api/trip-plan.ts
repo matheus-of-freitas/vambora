@@ -1,7 +1,5 @@
+import { api, unwrap } from "./http";
 import type { Schemas } from "./openapi";
-
-const baseUrl = (): string =>
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:8002";
 
 export interface LatLon {
   lat: number;
@@ -27,18 +25,16 @@ export interface PlanTripRequest {
 export const planTrip = async (
   req: PlanTripRequest,
   options: { signal?: AbortSignal } = {},
-): Promise<Itinerary[]> => {
-  const response = await fetch(`${baseUrl()}/trips/plan`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      origin: req.origin,
-      destination: req.destination,
-      depart_at: req.departAt ?? null,
-      max_itineraries: req.maxItineraries ?? 3,
+): Promise<Itinerary[]> =>
+  unwrap(
+    "trip plan",
+    await api.POST("/trips/plan", {
+      body: {
+        origin: req.origin,
+        destination: req.destination,
+        depart_at: req.departAt ?? null,
+        max_itineraries: req.maxItineraries ?? 3,
+      },
+      signal: options.signal,
     }),
-    signal: options.signal,
-  });
-  if (!response.ok) throw new Error(`trip plan: HTTP ${response.status}`);
-  return (await response.json()) as Itinerary[];
-};
+  );

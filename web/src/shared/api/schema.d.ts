@@ -558,6 +558,45 @@ export interface components {
             /** Vehicles */
             vehicles: components["schemas"]["VehiclePositionDTO"][];
         };
+        /** LineStringCollectionDTO */
+        LineStringCollectionDTO: {
+            /**
+             * Type
+             * @default FeatureCollection
+             * @constant
+             */
+            type: "FeatureCollection";
+            /** Features */
+            features: components["schemas"]["LineStringFeature"][];
+        };
+        /** LineStringFeature */
+        LineStringFeature: {
+            /**
+             * Type
+             * @default Feature
+             * @constant
+             */
+            type: "Feature";
+            geometry: components["schemas"]["LineStringGeometry"];
+            /** Properties */
+            properties: {
+                [key: string]: string;
+            };
+        };
+        /** LineStringGeometry */
+        LineStringGeometry: {
+            /**
+             * Type
+             * @default LineString
+             * @constant
+             */
+            type: "LineString";
+            /** Coordinates */
+            coordinates: [
+                number,
+                number
+            ][];
+        };
         /** PlanTripRequest */
         PlanTripRequest: {
             origin: components["schemas"]["CoordinateDTO"];
@@ -999,9 +1038,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["LineStringCollectionDTO"];
                 };
             };
             /** @description Validation Error */
