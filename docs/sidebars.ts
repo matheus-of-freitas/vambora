@@ -48,18 +48,7 @@ const sidebars: SidebarsConfig = {
     {
       type: "category",
       label: "Development",
-      items: ["development/setup", "development/conventions"],
-    },
-    {
-      type: "category",
-      label: "Operations",
-      items: [
-        "operations/local-tailscale",
-        "operations/aws-serverless",
-        "operations/domain-deferred",
-        "operations/oracle-cloud-setup",
-        "operations/coolify-deploy",
-      ],
+      items: ["development/setup", "development/local-tailscale", "development/conventions"],
     },
   ],
 };

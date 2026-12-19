@@ -69,4 +69,5 @@ without touching the application layer.
 
 The same application layer also runs as two Lambdas (API function URL +
 scheduled poller) against managed Postgres. That deployment is **paused**; see
-[AWS serverless deploy](../operations/aws-serverless.md).
+[ADR-0023](../adrs/0023-local-first-tailscale.md) (its operator runbook is kept
+out of the published docs).

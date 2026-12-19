@@ -40,7 +40,7 @@ flowchart TB
 
 - **One user, one machine.** Vambora currently runs entirely on a developer
   laptop and is used from a phone over Tailscale — see
-  [Local + Tailscale runbook](../operations/local-tailscale.md) and
+  [Local + Tailscale runbook](../development/local-tailscale.md) and
   [ADR-0023](../adrs/0023-local-first-tailscale.md). There is no public
   deployment.
 - **Live data** comes from SMTR's GTFS-Realtime vehicle-positions feed

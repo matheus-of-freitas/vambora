@@ -7,7 +7,7 @@ sidebar_position: 1
 You need: Docker, [`uv`](https://github.com/astral-sh/uv), Node 20+,
 [`pnpm`](https://pnpm.io/) 10. For phone access, also
 [Tailscale](https://tailscale.com) — see the
-[Local + Tailscale runbook](../operations/local-tailscale.md).
+[Local + Tailscale runbook](./local-tailscale.md).
 
 ## Backend
 

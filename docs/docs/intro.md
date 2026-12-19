@@ -11,7 +11,7 @@ sidebar_position: 1
 ## Current state (Dec 2026)
 
 - **Runs locally** on one Mac (Docker Compose + `uv` + `pnpm dev`) and is used
-  from a phone over Tailscale — [runbook](./operations/local-tailscale.md).
+  from a phone over Tailscale — [runbook](./development/local-tailscale.md).
 - **Live buses** from SMTR's GTFS-Realtime feed; **catalog** from the
   Mobility Database mirror of SMTR's static GTFS.
 - **Headline feature:** the [commute board](./features/commute.md) — Casa ↔ UERJ,
