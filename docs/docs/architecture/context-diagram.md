@@ -4,24 +4,49 @@ sidebar_position: 2
 
 # C4 — System context
 
+Who uses Vambora and which outside systems it depends on. Drawn as a Mermaid
+flowchart in C4 style (people, the system, external systems).
+
 ```mermaid
-C4Context
-title System Context - Vambora
+flowchart TB
+    rider(["Rider<br/><small>Public-transit user in Rio, on a phone or laptop browser</small>"])
 
-Person(user, "User", "Public transit rider in Rio de Janeiro")
+    vambora["<b>Vambora</b><br/><small>Live bus tracking, ETAs, commute board,<br/>trip planning and stop alerts</small>"]
 
-System(vambora, "Vambora", "Real-time tracking, routing, and alerts for public transit")
+    gtfsrt[["SMTR GTFS-Realtime<br/><small>Live bus positions (protobuf)</small>"]]
+    mdb[["Mobility Database<br/><small>Mirror of the official SMTR static GTFS</small>"]]
+    tiles[["Map tiles<br/><small>Carto raster (dev) / MapTiler style</small>"]]
+    osm[["OpenStreetMap extract<br/><small>Street graph for OTP (build time)</small>"]]
+    sppo[["SPPO JSON API<br/><small>Legacy, shut down Nov 2026</small>"]]
 
-System_Ext(sppo, "SPPO API", "Real-time GPS data for buses and BRT")
-System_Ext(dataRio, "data.rio", "Static GTFS feed: lines, stops, schedules")
-System_Ext(fcm, "Firebase Cloud Messaging", "Push notification delivery")
-System_Ext(tiles, "Tile Provider", "Vector / raster map tiles")
+    rider -- "Uses the PWA over HTTP(S)<br/>(local network or Tailscale)" --> vambora
+    vambora -- "Polls every 30 s (HTTPS)" --> gtfsrt
+    vambora -- "Imports on demand (HTTPS, zip)" --> mdb
+    rider -. "Browser fetches tiles" .-> tiles
+    vambora -. "Read once to build the routing graph" .-> osm
+    vambora -. "Only with VEHICLE_FEED=sppo (404 today)" .-> sppo
 
-Rel(user, vambora, "Uses via web or Android")
-Rel(vambora, sppo, "Polls every 30s", "HTTPS")
-Rel(vambora, dataRio, "Daily GTFS sync", "HTTPS")
-Rel(vambora, fcm, "Dispatches alerts", "HTTPS")
-Rel(vambora, tiles, "Fetches tiles", "HTTPS")
+    classDef person fill:#08427b,color:#fff,stroke:#052e56
+    classDef system fill:#1168bd,color:#fff,stroke:#0b4884
+    classDef ext fill:#666,color:#fff,stroke:#444
+    classDef legacy fill:#999,color:#fff,stroke:#777,stroke-dasharray: 4 3
+    class rider person
+    class vambora system
+    class gtfsrt,mdb,tiles,osm ext
+    class sppo legacy
 ```
 
-The user interacts with Vambora through a Next.js PWA or a native Android app. Both clients share one backend. The backend depends on four external systems: SPPO (live GPS feed), data.rio (static GTFS catalog), FCM (push delivery), and a tile provider (Carto in dev, self-hosted Protomaps in prod).
+## Notes
+
+- **One user, one machine.** Vambora currently runs entirely on a developer
+  laptop and is used from a phone over Tailscale — see
+  [Local + Tailscale runbook](../operations/local-tailscale.md) and
+  [ADR-0023](../adrs/0023-local-first-tailscale.md). There is no public
+  deployment.
+- **Live data** comes from SMTR's GTFS-Realtime vehicle-positions feed
+  ([GTFS-Realtime](../data-sources/gtfs-realtime.md)). The legacy SPPO API is
+  kept as an adapter only for history ([SPPO](../data-sources/sppo.md)).
+- **Static data** (lines, stops, trips, stop times, shapes) comes from the
+  Mobility Database mirror of the SMTR feed ([Static GTFS](../data-sources/gtfs-static.md)).
+- **Push delivery** (FCM) is not wired: alert triggers are logged by a stub
+  notifier. Android is planned but does not exist yet.

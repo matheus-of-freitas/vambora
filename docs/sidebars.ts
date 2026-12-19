@@ -15,8 +15,20 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "category",
+      label: "Features",
+      items: ["features/commute"],
+    },
+    {
+      type: "category",
       label: "ADRs",
-      items: ["adrs/index"],
+      items: [
+        "adrs/index",
+        "adrs/gtfs-realtime-feed",
+        "adrs/mobility-database-gtfs",
+        "adrs/local-first-tailscale",
+        "adrs/import-linter-layers",
+        "adrs/direct-lines-query",
+      ],
     },
     {
       type: "category",
@@ -31,12 +43,23 @@ const sidebars: SidebarsConfig = {
     {
       type: "category",
       label: "Data sources",
-      items: ["data-sources/sppo"],
+      items: ["data-sources/gtfs-realtime", "data-sources/gtfs-static", "data-sources/sppo"],
     },
     {
       type: "category",
       label: "Development",
       items: ["development/setup", "development/conventions"],
+    },
+    {
+      type: "category",
+      label: "Operations",
+      items: [
+        "operations/local-tailscale",
+        "operations/aws-serverless",
+        "operations/domain-deferred",
+        "operations/oracle-cloud-setup",
+        "operations/coolify-deploy",
+      ],
     },
   ],
 };
