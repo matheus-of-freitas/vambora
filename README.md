@@ -58,11 +58,13 @@ Everything runs locally with no cloud accounts. Per-component setup:
 
 With the Mac and the phone on the same tailnet, no deploy is needed:
 
-1. Backend: `cd backend && uv run python -m vambora.main` (API + live poller,
-   listens on `0.0.0.0:8002`).
-2. Web: in `web/.env.local` set `NEXT_PUBLIC_API_BASE_URL=http://<mac>.<tailnet>.ts.net:8002`
+1. Backend: `cd backend && uv run python -m vambora.main` (API + live poller on `:8002`).
+2. HTTPS on the tailnet (one-time; tailnet-only, not public):
+   `tailscale serve --bg --https=8443 http://localhost:3000` and
+   `tailscale serve --bg --https=10000 http://localhost:8002`.
+3. Web: in `web/.env.local` set `NEXT_PUBLIC_API_BASE_URL=https://<mac>.<tailnet>.ts.net:10000`
    and `DEV_ALLOWED_ORIGINS=<mac>.<tailnet>.ts.net`, then `pnpm dev -H 0.0.0.0`.
-3. On the phone open `http://<mac>.<tailnet>.ts.net:3000/commute`.
+4. On the phone open `https://<mac>.<tailnet>.ts.net:8443/commute`.
 
 ## Tests
 
