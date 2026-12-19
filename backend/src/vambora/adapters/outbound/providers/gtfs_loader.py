@@ -37,6 +37,7 @@ from vambora.domain.catalog import (
     StopTime,
     Trip,
 )
+from vambora.domain.shared.errors import InvariantViolation
 from vambora.domain.shared.types import Coordinate
 from vambora.ports.outbound.gtfs_provider import GtfsBundle
 from vambora.shared.errors import ProviderError
@@ -170,7 +171,7 @@ def _parse_routes(rows: Iterable[Mapping[str, str]]) -> Iterable[Route]:
                 color=_optional(row.get("route_color")),
                 text_color=_optional(row.get("route_text_color")),
             )
-        except (KeyError, ValueError) as exc:
+        except (KeyError, ValueError, InvariantViolation) as exc:
             log.warning("gtfs.route.skipped", row=row, error=str(exc))
 
 
@@ -188,7 +189,7 @@ def _parse_stops(rows: Iterable[Mapping[str, str]]) -> Iterable[Stop]:
                 parent_station=_optional(row.get("parent_station")),
                 wheelchair_boarding=_optional_int(row.get("wheelchair_boarding")),
             )
-        except (KeyError, ValueError) as exc:
+        except (KeyError, ValueError, InvariantViolation) as exc:
             log.warning("gtfs.stop.skipped", row=row, error=str(exc))
 
 
@@ -203,7 +204,7 @@ def _parse_trips(rows: Iterable[Mapping[str, str]]) -> Iterable[Trip]:
                 direction_id=_optional_int(row.get("direction_id")),
                 shape_id=_optional(row.get("shape_id")),
             )
-        except (KeyError, ValueError) as exc:
+        except (KeyError, ValueError, InvariantViolation) as exc:
             log.warning("gtfs.trip.skipped", row=row, error=str(exc))
 
 
@@ -217,7 +218,7 @@ def _parse_stop_times(rows: Iterable[Mapping[str, str]]) -> Iterable[StopTime]:
                 arrival_seconds=_hms_to_seconds(row["arrival_time"]),
                 departure_seconds=_hms_to_seconds(row["departure_time"]),
             )
-        except (KeyError, ValueError) as exc:
+        except (KeyError, ValueError, InvariantViolation) as exc:
             log.warning("gtfs.stop_time.skipped", error=str(exc))
 
 
@@ -230,7 +231,7 @@ def _parse_shapes(rows: Iterable[Mapping[str, str]]) -> Iterable[Shape]:
             seq = int(row["shape_pt_sequence"])
             lat = float(row["shape_pt_lat"])
             lon = float(row["shape_pt_lon"])
-        except (KeyError, ValueError) as exc:
+        except (KeyError, ValueError, InvariantViolation) as exc:
             log.warning("gtfs.shape_point.skipped", error=str(exc))
             continue
         by_id[sid].append((seq, lon, lat))
@@ -252,7 +253,7 @@ def _parse_frequencies(rows: Iterable[Mapping[str, str]]) -> Iterable[Frequency]
                 end_seconds=_hms_to_seconds(row["end_time"]),
                 headway_secs=int(row["headway_secs"]),
             )
-        except (KeyError, ValueError) as exc:
+        except (KeyError, ValueError, InvariantViolation) as exc:
             log.warning("gtfs.frequency.skipped", row=row, error=str(exc))
 
 
@@ -271,7 +272,7 @@ def _parse_calendar(rows: Iterable[Mapping[str, str]]) -> Iterable[ServiceCalend
                 start_date=_yyyymmdd(row["start_date"]),
                 end_date=_yyyymmdd(row["end_date"]),
             )
-        except (KeyError, ValueError) as exc:
+        except (KeyError, ValueError, InvariantViolation) as exc:
             log.warning("gtfs.calendar.skipped", row=row, error=str(exc))
 
 
@@ -283,7 +284,7 @@ def _parse_calendar_dates(rows: Iterable[Mapping[str, str]]) -> Iterable[Service
                 calendar_date=_yyyymmdd(row["date"]),
                 exception_type=int(row["exception_type"]),
             )
-        except (KeyError, ValueError) as exc:
+        except (KeyError, ValueError, InvariantViolation) as exc:
             log.warning("gtfs.calendar_date.skipped", row=row, error=str(exc))
 
 

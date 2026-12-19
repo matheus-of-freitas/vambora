@@ -15,11 +15,11 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from vambora.application.policies import EtaPolicy
 from vambora.domain.alerts import AlertTrigger
 from vambora.ports.outbound.alert_rule_repository import AlertRuleRepository
 from vambora.ports.outbound.notifier import Notifier
 from vambora.ports.outbound.prediction_repository import PredictionRepository
-from vambora.shared.config import Settings
 from vambora.shared.time import Clock
 
 
@@ -31,33 +31,32 @@ class EvaluateAlerts:
         predictions: PredictionRepository,
         notifier: Notifier,
         clock: Clock,
-        settings: Settings,
+        eta: EtaPolicy,
+        cooldown_seconds: int,
     ) -> None:
         self._rules = rules
         self._predictions = predictions
         self._notifier = notifier
         self._clock = clock
-        self._settings = settings
+        self._eta = eta
+        self._cooldown = timedelta(seconds=cooldown_seconds)
 
     async def __call__(self) -> int:
         """Return how many rules fired this cycle."""
         now = self._clock.now()
-        cooldown = timedelta(seconds=self._settings.alert_cooldown_seconds)
+        cooldown = self._cooldown
         fired = 0
 
         for rule in await self._rules.all_rules():
-            if (
-                rule.last_triggered_at is not None
-                and now - rule.last_triggered_at < cooldown
-            ):
+            if rule.last_triggered_at is not None and now - rule.last_triggered_at < cooldown:
                 continue
 
             predictions = await self._predictions.predict_stop_arrivals(
                 stop_id=rule.stop_id,
-                fresh_seconds=self._settings.eta_fresh_seconds,
-                fallback_kmh=self._settings.eta_fallback_kmh,
-                max_horizon_seconds=self._settings.eta_max_horizon_seconds,
-                max_snap_m=self._settings.eta_max_snap_m,
+                fresh_seconds=self._eta.fresh_seconds,
+                fallback_kmh=self._eta.fallback_kmh,
+                max_horizon_seconds=self._eta.max_horizon_seconds,
+                max_snap_m=self._eta.max_snap_m,
                 limit=20,
             )
             # predictions are sorted by ETA; first line match is the soonest.

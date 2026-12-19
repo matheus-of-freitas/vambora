@@ -1,4 +1,4 @@
-import { StopDetail } from "./stop-detail";
+import { StopDetail } from "@/features/stops/stop-detail";
 
 // On-demand dynamic route (no generateStaticParams). @cloudflare/next-on-pages
 // runs SSR routes on the Edge runtime.

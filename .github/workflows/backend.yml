@@ -30,8 +30,10 @@ jobs:
       - run: uv sync
       - name: Ruff lint
         run: uv run ruff check src tests
-      - name: Mypy (strict)
-        run: uv run mypy src
+      - name: Mypy (strict, src + tests)
+        run: uv run mypy src tests
+      - name: Architecture (hexagonal layers, import-linter)
+        run: uv run lint-imports
       - name: Lambda requirements in sync with lock
         run: |
           uv export --no-dev --no-emit-project --no-hashes --no-annotate --no-header \
@@ -52,8 +54,8 @@ jobs:
 
   test-coverage:
     # Full suite (unit + testcontainers integration) with a regression gate.
-    # Current total ~75%; the floor is set conservatively below that so a
-    # small refactor doesn't flake CI while real coverage drops still fail.
+    # Current total ~98% (statements + branches); the floor sits a little
+    # below so a small refactor doesn't flake CI while real drops still fail.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +64,7 @@ jobs:
           enable-cache: true
       - run: uv sync
       - name: Tests + coverage gate (Docker on the runner for testcontainers)
-        run: uv run pytest --cov=src --cov-report=term-missing --cov-fail-under=70 -q
+        run: uv run pytest --cov=src --cov-report=term-missing --cov-fail-under=95 -q
 
   image:
     runs-on: ubuntu-latest

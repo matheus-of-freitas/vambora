@@ -1,10 +1,20 @@
 ---
-sidebar_position: 1
+sidebar_position: 3
+title: SPPO (legacy)
 ---
 
-# SPPO (RJ-SMTR)
+# SPPO (RJ-SMTR) — legacy
 
-The real-time GPS feed for Rio de Janeiro buses and BRT. Provided by RJ-SMTR (Secretaria Municipal de Transportes) under the data.rio open data initiative. Documented from a live spike on 2026-05-09 — see `vambora/spike/` and `plan.md` "Appendix: SPPO API Quirks".
+:::warning Legacy — shut down
+SMTR deprecated this JSON API in **Oct 2026** and shut it down in **Nov 2026**;
+it now returns **HTTP 404**. Vambora's live feed is
+[GTFS-Realtime](./gtfs-realtime.md) ([ADR-0021](../adrs/0021-gtfs-realtime-feed.md)).
+The adapter is kept and still selectable with `VEHICLE_FEED=sppo`, but against
+the live URL it only produces `tick.provider_error` (404). This page is kept because historical rows
+in `vehicle_positions` and the three-timestamp model come from it.
+:::
+
+The (former) real-time GPS feed for Rio de Janeiro buses and BRT. Provided by RJ-SMTR (Secretaria Municipal de Transportes) under the data.rio open data initiative. Documented from a live spike on 2026-05-09 — see `vambora/spike/` and `plan.md` "Appendix: SPPO API Quirks".
 
 ## Endpoint
 
@@ -61,4 +71,4 @@ There is **no** `heading` field.
 
 ## Adapter
 
-Implemented in `vambora-backend/src/vambora/adapters/outbound/providers/sppo_client.py`. Pydantic v2 model handles the comma-decimal and ms-epoch coercions defensively; malformed rows are skipped and counted, never crash the poll.
+Implemented in `backend/src/vambora/adapters/outbound/providers/sppo_client.py` (`SppoClient`), selected only when `VEHICLE_FEED=sppo`. Pydantic v2 model handles the comma-decimal and ms-epoch coercions defensively; malformed rows are skipped and counted, never crash the poll.

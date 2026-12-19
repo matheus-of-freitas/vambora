@@ -16,6 +16,7 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, Field, field_validator
 
+from vambora.domain.shared.errors import InvariantViolation
 from vambora.domain.shared.types import Coordinate
 from vambora.domain.tracking import VehiclePosition
 from vambora.shared.errors import ProviderError
@@ -71,7 +72,7 @@ def parse_payload(payload: list[dict[str, Any]]) -> list[VehiclePosition]:
                     raw=row,
                 )
             )
-        except (ValueError, KeyError):
+        except (ValueError, KeyError, InvariantViolation):
             skipped += 1
     if skipped:
         log.warning("sppo.parse.skipped", count=skipped)

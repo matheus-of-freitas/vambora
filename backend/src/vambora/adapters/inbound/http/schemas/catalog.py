@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from vambora.domain.catalog import Route, ScheduledArrival, Stop
+from vambora.domain.catalog import DirectLineOption, Route, ScheduledArrival, Stop
 
 
 class StopDTO(BaseModel):
@@ -81,4 +81,42 @@ class ArrivalDTO(BaseModel):
             route_short_name=a.route_short_name,
             route_long_name=a.route_long_name,
             route_color=a.route_color,
+        )
+
+
+class DirectLineDTO(BaseModel):
+    """A no-transfer option between two places (GTFS only, no trip planner)."""
+
+    route_id: str
+    short_name: str
+    long_name: str
+    color: str | None
+    text_color: str | None
+    direction_id: int | None
+    headsign: str | None
+    board_stop: StopDTO
+    alight_stop: StopDTO
+    walk_to_board_m: int
+    walk_from_alight_m: int
+    ride_stops: int
+    ride_seconds: int
+    door_to_door_seconds: int
+
+    @classmethod
+    def from_domain(cls, o: DirectLineOption) -> DirectLineDTO:
+        return cls(
+            route_id=o.route_id,
+            short_name=o.short_name,
+            long_name=o.long_name,
+            color=o.color,
+            text_color=o.text_color,
+            direction_id=o.direction_id,
+            headsign=o.headsign,
+            board_stop=StopDTO.from_domain(o.board_stop),
+            alight_stop=StopDTO.from_domain(o.alight_stop),
+            walk_to_board_m=round(o.walk_to_board_m),
+            walk_from_alight_m=round(o.walk_from_alight_m),
+            ride_stops=o.ride_stops,
+            ride_seconds=o.ride_seconds,
+            door_to_door_seconds=o.door_to_door_seconds,
         )

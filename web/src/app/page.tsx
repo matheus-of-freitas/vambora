@@ -26,6 +26,12 @@ const Page = async () => {
               </Stack>
               <Stack direction="row" gap="sm" align="center">
                 <Link
+                  href="/commute"
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Trajetos
+                </Link>
+                <Link
                   href="/planner"
                   className="text-xs text-muted-foreground hover:text-foreground"
                 >

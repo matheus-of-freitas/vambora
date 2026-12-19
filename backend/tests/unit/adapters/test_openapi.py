@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from vambora.adapters.inbound.http.app import create_app
@@ -35,7 +37,7 @@ _REQUIRED_SCHEMAS = {
 }
 
 
-def _schema() -> dict[str, object]:
+def _schema() -> dict[str, Any]:
     settings = Settings.model_construct(environment="local")
     app = create_app(settings)
     return app.openapi()
@@ -45,11 +47,11 @@ def test_openapi_is_31_and_has_core_contract() -> None:
     schema = _schema()
     assert str(schema["openapi"]).startswith("3.1")
 
-    paths = set(schema["paths"])  # type: ignore[arg-type]
+    paths = set(schema["paths"])
     missing = _REQUIRED_PATHS - paths
     assert not missing, f"missing OpenAPI paths: {sorted(missing)}"
 
     components = schema["components"]
-    schemas = set(components["schemas"])  # type: ignore[index,arg-type]
+    schemas = set(components["schemas"])
     missing_schemas = _REQUIRED_SCHEMAS - schemas
     assert not missing_schemas, f"missing OpenAPI schemas: {sorted(missing_schemas)}"

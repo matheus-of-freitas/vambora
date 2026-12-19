@@ -10,6 +10,7 @@ off-shape and horizon filters, and ETA ordering.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import TypedDict
 
 import pytest
 
@@ -121,7 +122,17 @@ def _pos(
 
 
 _FALLBACK_KMH = 18.0
-_KW = {
+
+
+class _PredictKwargs(TypedDict):
+    fresh_seconds: int
+    fallback_kmh: float
+    max_horizon_seconds: int
+    max_snap_m: float
+    limit: int
+
+
+_KW: _PredictKwargs = {
     "fresh_seconds": 180,
     "fallback_kmh": _FALLBACK_KMH,
     "max_horizon_seconds": 3600,

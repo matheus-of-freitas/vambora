@@ -1,6 +1,18 @@
 import { expect, test } from "@playwright/test";
 
-test("planner plans a trip and renders an itinerary", async ({ page }) => {
+const API = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8002";
+
+test("planner plans a trip and renders an itinerary", async ({ page, request }) => {
+  // Trip planning needs OpenTripPlanner (`docker compose up -d otp`); the API
+  // answers 503 when it's disabled or unreachable.
+  const probe = await request.post(`${API}/trips/plan`, {
+    data: {
+      origin: { lat: -22.9711, lon: -43.1822 },
+      destination: { lat: -22.9035, lon: -43.1754 },
+    },
+  });
+  test.skip(probe.status() === 503, "OpenTripPlanner is not running");
+
   await page.setViewportSize({ width: 1280, height: 800 });
 
   const responsePromise = page.waitForResponse(

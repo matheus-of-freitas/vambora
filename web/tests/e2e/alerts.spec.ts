@@ -15,6 +15,8 @@ test("create, list and delete an alert on stop detail", async ({ page }) => {
   await expect(select).toBeVisible();
   const firstLine = await select.locator("option").first().getAttribute("value");
   expect(firstLine).toBeTruthy();
+  // Select it explicitly: the option list re-sorts as live predictions refresh.
+  await select.selectOption(firstLine ?? "");
 
   const createResp = page.waitForResponse(
     (r) => r.url().includes("/alerts/rules") && r.request().method() === "POST",

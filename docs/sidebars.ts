@@ -15,8 +15,21 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "category",
+      label: "Features",
+      items: ["features/commute"],
+    },
+    {
+      type: "category",
       label: "ADRs",
-      items: ["adrs/index"],
+      items: [
+        "adrs/index",
+        "adrs/gtfs-realtime-feed",
+        "adrs/mobility-database-gtfs",
+        "adrs/local-first-tailscale",
+        "adrs/import-linter-layers",
+        "adrs/direct-lines-query",
+        "adrs/address-search-nominatim",
+      ],
     },
     {
       type: "category",
@@ -31,12 +44,17 @@ const sidebars: SidebarsConfig = {
     {
       type: "category",
       label: "Data sources",
-      items: ["data-sources/sppo"],
+      items: [
+        "data-sources/gtfs-realtime",
+        "data-sources/gtfs-static",
+        "data-sources/nominatim",
+        "data-sources/sppo",
+      ],
     },
     {
       type: "category",
       label: "Development",
-      items: ["development/setup", "development/conventions"],
+      items: ["development/setup", "development/local-tailscale", "development/conventions"],
     },
   ],
 };

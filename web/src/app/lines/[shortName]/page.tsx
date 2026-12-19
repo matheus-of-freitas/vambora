@@ -1,4 +1,4 @@
-import { LineDetail } from "./line-detail";
+import { LineDetail } from "@/features/lines/line-detail";
 
 // On-demand dynamic route (no generateStaticParams). @cloudflare/next-on-pages
 // runs SSR routes on the Edge runtime.

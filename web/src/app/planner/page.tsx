@@ -1,4 +1,4 @@
-import { PlannerClient } from "./planner-client";
+import { PlannerClient } from "@/features/planner/planner-client";
 
 const Page = () => <PlannerClient />;
 

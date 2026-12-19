@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
+from mangum.types import LambdaCognitoIdentity, LambdaMobileClientContext
 
 from vambora.adapters.inbound.aws import poller_handler
 from vambora.adapters.inbound.aws.api_handler import create_handler
@@ -21,7 +22,7 @@ pytestmark = pytest.mark.unit
 
 
 def _settings(**kw: Any) -> Settings:
-    base = {"environment": "local", "routing_enabled": True}
+    base: dict[str, Any] = {"environment": "local", "routing_enabled": True}
     base.update(kw)
     return Settings.model_construct(**base)
 
@@ -64,6 +65,23 @@ def _health_container(settings: Settings) -> Container:
     )
 
 
+class _FakeLambdaContext:
+    """Satisfies mangum's ``LambdaContext`` protocol structurally."""
+
+    function_name: str = "vambora-api"
+    function_version: str = "$LATEST"
+    invoked_function_arn: str = "arn:aws:lambda:sa-east-1:000000000000:function:vambora-api"
+    memory_limit_in_mb: int = 512
+    aws_request_id: str = "req-1"
+    log_group_name: str = "/aws/lambda/vambora-api"
+    log_stream_name: str = "stream"
+    identity: LambdaCognitoIdentity | None = None
+    client_context: LambdaMobileClientContext | None = None
+
+    def get_remaining_time_in_millis(self) -> int:
+        return 30_000
+
+
 def _http_event(path: str) -> dict[str, Any]:
     """A minimal API Gateway v2 (function URL) request payload."""
     return {
@@ -81,7 +99,7 @@ def _http_event(path: str) -> dict[str, Any]:
 def test_api_handler_serves_health() -> None:
     settings = _settings()
     handler = create_handler(settings, container=_health_container(settings))
-    response = handler(_http_event("/health"), None)
+    response = handler(_http_event("/health"), _FakeLambdaContext())
     assert response["statusCode"] == 200
     assert '"ok":true' in response["body"]
 

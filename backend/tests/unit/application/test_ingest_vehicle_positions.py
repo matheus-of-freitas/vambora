@@ -6,7 +6,7 @@ import pytest
 
 from vambora.application.commands.ingest_vehicle_positions import IngestVehiclePositions
 from vambora.domain.shared.types import Coordinate
-from vambora.domain.tracking import VehiclePosition
+from vambora.domain.tracking import HourlyLineStat, VehiclePosition
 
 pytestmark = pytest.mark.unit
 
@@ -30,10 +30,21 @@ class _StubRepo:
         self.received = positions
         return self._persisted
 
-    async def latest_per_vehicle(self, **_: object) -> list[VehiclePosition]:
+    async def latest_per_vehicle(
+        self, *, line_id: str | None, fresh_seconds: int, limit: int
+    ) -> list[VehiclePosition]:
         raise NotImplementedError
 
-    async def history_for(self, *_: object, **__: object) -> list[VehiclePosition]:
+    async def history_for(self, vehicle_id: str, *, limit: int) -> list[VehiclePosition]:
+        raise NotImplementedError
+
+    async def hourly_stats_for_line(self, *, line_id: str, hours: int) -> list[HourlyLineStat]:
+        raise NotImplementedError
+
+    async def refresh_hourly_rollup(self, *, hours: int) -> int:
+        raise NotImplementedError
+
+    async def purge_raw_before(self, *, cutoff: datetime) -> int:
         raise NotImplementedError
 
 

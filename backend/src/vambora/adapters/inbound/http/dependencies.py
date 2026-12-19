@@ -14,6 +14,7 @@ import httpx
 from fastapi import Request
 
 from vambora.adapters.outbound.event_bus.inproc import InProcEventBus
+from vambora.adapters.outbound.geocoding.nominatim import NominatimGeocoder
 from vambora.adapters.outbound.notifications.logging_notifier import LoggingNotifier
 from vambora.adapters.outbound.persistence.repositories.alert_rules import (
     PostgresAlertRuleRepository,
@@ -29,6 +30,7 @@ from vambora.adapters.outbound.persistence.repositories.vehicle_positions import
 )
 from vambora.adapters.outbound.persistence.unit_of_work import Database
 from vambora.adapters.outbound.providers.gtfs_loader import GtfsLoader
+from vambora.adapters.outbound.providers.gtfs_rt_client import GtfsRtVehicleClient
 from vambora.adapters.outbound.providers.sppo_client import SppoClient
 from vambora.adapters.outbound.routing.otp_client import OtpClient
 from vambora.adapters.outbound.snapshots.local_store import LocalSnapshotStore
@@ -39,6 +41,8 @@ from vambora.application.commands.evaluate_alerts import EvaluateAlerts
 from vambora.application.commands.import_gtfs_catalog import ImportGtfsCatalog
 from vambora.application.commands.ingest_vehicle_positions import IngestVehiclePositions
 from vambora.application.commands.register_alert_rule import RegisterAlertRule
+from vambora.application.policies import EtaPolicy
+from vambora.application.queries.find_direct_lines import FindDirectLines
 from vambora.application.queries.find_nearby_stops import FindNearbyStops
 from vambora.application.queries.get_line_realtime import GetLineRealtime
 from vambora.application.queries.get_line_shape import GetLineShape
@@ -51,6 +55,7 @@ from vambora.application.queries.get_vehicle_history import GetVehicleHistory
 from vambora.application.queries.list_alert_rules import ListAlertRules
 from vambora.application.queries.list_routes import ListRoutes
 from vambora.application.queries.plan_trip import PlanTrip
+from vambora.application.queries.search_places import SearchPlaces
 from vambora.shared.config import Settings
 from vambora.shared.time import SystemClock
 
@@ -62,7 +67,7 @@ class Container:
     http_client: httpx.AsyncClient
     vehicle_repository: PostgresVehiclePositionRepository
     catalog_repository: PostgresCatalogRepository
-    sppo: SppoClient
+    sppo: SppoClient | GtfsRtVehicleClient
     gtfs: GtfsLoader
     event_bus: InProcEventBus
     ingest: IngestVehiclePositions
@@ -78,6 +83,8 @@ class Container:
     get_stop_arrivals: GetStopArrivals
     get_stop_predictions: GetStopPredictions
     plan_trip: PlanTrip
+    find_direct_lines: FindDirectLines
+    search_places: SearchPlaces
     snapshot_store: LocalSnapshotStore
     build_snapshot: BuildSnapshot
     register_alert_rule: RegisterAlertRule
@@ -90,18 +97,36 @@ class Container:
 def build_container(settings: Settings) -> Container:
     db = Database(settings.database_url, null_pool=settings.db_null_pool)
     http_client = httpx.AsyncClient()
-    vehicle_repository = PostgresVehiclePositionRepository(
-        db, store_raw=settings.store_raw_payload
-    )
+    vehicle_repository = PostgresVehiclePositionRepository(db, store_raw=settings.store_raw_payload)
     catalog_repository = PostgresCatalogRepository(db)
     prediction_repository = PostgresPredictionRepository(db)
     alert_rule_repository = PostgresAlertRuleRepository(db)
     notifier = LoggingNotifier()
-    sppo = SppoClient(base_url=settings.sppo_url, http_client=http_client)
+    sppo: SppoClient | GtfsRtVehicleClient
+    if settings.vehicle_feed == "sppo":
+        sppo = SppoClient(base_url=settings.sppo_url, http_client=http_client)
+    else:
+
+        async def route_names() -> dict[str, str]:
+            routes = await catalog_repository.list_routes(agency_id=None, limit=10_000)
+            return {r.route_id: r.short_name for r in routes}
+
+        sppo = GtfsRtVehicleClient(
+            url=settings.gtfs_rt_vehicles_url,
+            http_client=http_client,
+            route_lookup=route_names,
+            store_raw=settings.store_raw_payload,
+        )
     gtfs = GtfsLoader(source_url=settings.gtfs_url, http_client=http_client)
     otp = OtpClient(base_url=settings.otp_url, http_client=http_client)
     snapshot_store = LocalSnapshotStore(Path(settings.snapshot_dir))
     event_bus = InProcEventBus()
+    eta = EtaPolicy(
+        fresh_seconds=settings.eta_fresh_seconds,
+        fallback_kmh=settings.eta_fallback_kmh,
+        max_horizon_seconds=settings.eta_max_horizon_seconds,
+        max_snap_m=settings.eta_max_snap_m,
+    )
     clock = SystemClock()
     ingest = IngestVehiclePositions(
         provider=sppo,
@@ -128,11 +153,19 @@ def build_container(settings: Settings) -> Container:
         get_line_shape=GetLineShape(repository=catalog_repository),
         get_line_stats=GetLineStats(repository=vehicle_repository),
         get_stop=GetStop(repository=catalog_repository),
-        get_stop_arrivals=GetStopArrivals(repository=catalog_repository, settings=settings),
-        get_stop_predictions=GetStopPredictions(
-            repository=prediction_repository, settings=settings
+        get_stop_arrivals=GetStopArrivals(
+            repository=catalog_repository, date_override=settings.gtfs_date_override
         ),
-        plan_trip=PlanTrip(engine=otp, settings=settings),
+        get_stop_predictions=GetStopPredictions(repository=prediction_repository, eta=eta),
+        plan_trip=PlanTrip(engine=otp, date_override=settings.gtfs_date_override),
+        find_direct_lines=FindDirectLines(repository=catalog_repository),
+        search_places=SearchPlaces(
+            geocoder=NominatimGeocoder(
+                base_url=settings.geocoder_url,
+                http_client=http_client,
+                user_agent=settings.geocoder_user_agent,
+            )
+        ),
         snapshot_store=snapshot_store,
         build_snapshot=BuildSnapshot(
             repository=catalog_repository, store=snapshot_store, clock=clock
@@ -147,7 +180,8 @@ def build_container(settings: Settings) -> Container:
             predictions=prediction_repository,
             notifier=notifier,
             clock=clock,
-            settings=settings,
+            eta=eta,
+            cooldown_seconds=settings.alert_cooldown_seconds,
         ),
         compact_tracking_data=CompactTrackingData(
             repository=vehicle_repository,

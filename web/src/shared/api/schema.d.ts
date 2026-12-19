@@ -220,6 +220,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trips/direct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Direct Lines
+         * @description Bus lines that go from one place to the other without a transfer.
+         *
+         *     Uses only the static GTFS catalog, so it works without OpenTripPlanner.
+         *     One option per line and direction, fastest walk + ride first.
+         */
+        get: operations["direct_lines_trips_direct_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/places/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Places
+         * @description Find an address in Rio de Janeiro (OpenStreetMap Nominatim).
+         *
+         *     Call only on an explicit search, not per keystroke. Fewer than 3
+         *     characters returns ``[]``; 503 when the geocoder is unreachable.
+         */
+        get: operations["search_places_places_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/snapshots/latest": {
         parameters: {
             query?: never;
@@ -400,6 +446,38 @@ export interface components {
             /** Threshold Minutes */
             threshold_minutes: number;
         };
+        /**
+         * DirectLineDTO
+         * @description A no-transfer option between two places (GTFS only, no trip planner).
+         */
+        DirectLineDTO: {
+            /** Route Id */
+            route_id: string;
+            /** Short Name */
+            short_name: string;
+            /** Long Name */
+            long_name: string;
+            /** Color */
+            color: string | null;
+            /** Text Color */
+            text_color: string | null;
+            /** Direction Id */
+            direction_id: number | null;
+            /** Headsign */
+            headsign: string | null;
+            board_stop: components["schemas"]["StopDTO"];
+            alight_stop: components["schemas"]["StopDTO"];
+            /** Walk To Board M */
+            walk_to_board_m: number;
+            /** Walk From Alight M */
+            walk_from_alight_m: number;
+            /** Ride Stops */
+            ride_stops: number;
+            /** Ride Seconds */
+            ride_seconds: number;
+            /** Door To Door Seconds */
+            door_to_door_seconds: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -502,6 +580,59 @@ export interface components {
             routes: components["schemas"]["RouteDTO"][];
             /** Vehicles */
             vehicles: components["schemas"]["VehiclePositionDTO"][];
+        };
+        /** LineStringCollectionDTO */
+        LineStringCollectionDTO: {
+            /**
+             * Type
+             * @default FeatureCollection
+             * @constant
+             */
+            type: "FeatureCollection";
+            /** Features */
+            features: components["schemas"]["LineStringFeature"][];
+        };
+        /** LineStringFeature */
+        LineStringFeature: {
+            /**
+             * Type
+             * @default Feature
+             * @constant
+             */
+            type: "Feature";
+            geometry: components["schemas"]["LineStringGeometry"];
+            /** Properties */
+            properties: {
+                [key: string]: string;
+            };
+        };
+        /** LineStringGeometry */
+        LineStringGeometry: {
+            /**
+             * Type
+             * @default LineString
+             * @constant
+             */
+            type: "LineString";
+            /** Coordinates */
+            coordinates: [
+                number,
+                number
+            ][];
+        };
+        /**
+         * PlaceDTO
+         * @description An address-search result.
+         */
+        PlaceDTO: {
+            /** Label */
+            label: string;
+            /** Detail */
+            detail: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
         };
         /** PlanTripRequest */
         PlanTripRequest: {
@@ -944,9 +1075,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["LineStringCollectionDTO"];
                 };
             };
             /** @description Validation Error */
@@ -1013,6 +1142,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItineraryDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    direct_lines_trips_direct_get: {
+        parameters: {
+            query: {
+                from_lat: number;
+                from_lon: number;
+                to_lat: number;
+                to_lon: number;
+                radius_m?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectLineDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_places_places_search_get: {
+        parameters: {
+            query: {
+                /** @description Typed address */
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceDTO"][];
                 };
             };
             /** @description Validation Error */
@@ -1173,7 +1371,9 @@ export interface operations {
     import_catalog_admin_catalog_import_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-admin-token"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1188,12 +1388,23 @@ export interface operations {
                     "application/json": components["schemas"]["ImportResultDTO"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     build_snapshot_admin_snapshots_build_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-admin-token"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1206,6 +1417,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SnapshotLatestDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

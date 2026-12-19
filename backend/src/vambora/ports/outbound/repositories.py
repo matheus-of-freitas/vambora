@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Protocol
 
-from vambora.domain.catalog import Route, ScheduledArrival, Stop
+from vambora.domain.catalog import DirectLineOption, Route, ScheduledArrival, Stop
 from vambora.domain.shared.types import Coordinate
 from vambora.domain.tracking import HourlyLineStat, VehiclePosition
 from vambora.ports.outbound.gtfs_provider import GtfsBundle
@@ -79,6 +79,15 @@ class CatalogRepository(Protocol):
         from_seconds: int,
         limit: int,
     ) -> list[ScheduledArrival]: ...
+
+    async def direct_line_candidates(
+        self, *, origin: Coordinate, destination: Coordinate, radius_m: int
+    ) -> list[DirectLineOption]:
+        """Every (route, direction, board stop, alight stop) combination where
+        a trip visits a stop within ``radius_m`` of ``origin`` and later a stop
+        within ``radius_m`` of ``destination``. One row per combination, with
+        the shortest scheduled ride among its trips. Ranking is the caller's job."""
+        ...
 
     async def shapes_for_line(self, short_name: str) -> list[list[Coordinate]]:
         """All distinct route shapes (polylines) for routes matching the

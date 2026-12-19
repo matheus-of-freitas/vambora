@@ -1,4 +1,4 @@
-import { FavoritesList } from "./favorites-list";
+import { FavoritesList } from "@/features/favorites/favorites-list";
 
 const Page = () => <FavoritesList />;
 
