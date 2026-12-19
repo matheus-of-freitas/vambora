@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -44,7 +45,12 @@ class Settings(BaseSettings):
     sppo_window_seconds: int = Field(default=45, alias="SPPO_WINDOW_SECONDS")
 
     gtfs_url: str = Field(alias="GTFS_URL")
-    gtfs_date_override: str | None = Field(default=None, alias="GTFS_DATE_OVERRIDE")
+    gtfs_date_override: date | None = Field(default=None, alias="GTFS_DATE_OVERRIDE")
+
+    @field_validator("gtfs_date_override", mode="before")
+    @classmethod
+    def _blank_override_is_none(cls, v: object) -> object:
+        return None if v == "" else v
 
     otp_url: str = Field(default="http://localhost:8080", alias="OTP_URL")
     # Routing depends on OpenTripPlanner, which isn't deployed in the

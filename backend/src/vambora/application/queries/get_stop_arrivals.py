@@ -12,15 +12,14 @@ from datetime import date, datetime, timedelta, timezone
 
 from vambora.domain.catalog import ScheduledArrival
 from vambora.ports.outbound.repositories import CatalogRepository
-from vambora.shared.config import Settings
 
 BRT = timezone(timedelta(hours=-3), name="America/Sao_Paulo")
 
 
 class GetStopArrivals:
-    def __init__(self, *, repository: CatalogRepository, settings: Settings) -> None:
+    def __init__(self, *, repository: CatalogRepository, date_override: date | None = None) -> None:
         self._repository = repository
-        self._settings = settings
+        self._date_override = date_override
 
     async def __call__(self, stop_id: str, *, limit: int = 10) -> list[ScheduledArrival]:
         target_date, from_seconds = self._resolve_clock()
@@ -32,8 +31,7 @@ class GetStopArrivals:
         )
 
     def _resolve_clock(self) -> tuple[date, int]:
-        override = self._settings.gtfs_date_override
         now_brt = datetime.now(BRT)
         from_seconds = now_brt.hour * 3600 + now_brt.minute * 60 + now_brt.second
-        target = date.fromisoformat(override) if override else now_brt.date()
+        target = self._date_override or now_brt.date()
         return target, from_seconds

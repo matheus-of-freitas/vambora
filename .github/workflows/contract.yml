@@ -1,0 +1,47 @@
+name: api-contract
+
+# The web's API types are generated from the backend's OpenAPI schema. This
+# fails when a backend DTO/route changes without regenerating
+# web/src/shared/api/schema.d.ts (`pnpm gen:api`), so the two can't drift.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/src/**"
+      - "web/src/shared/api/**"
+      - ".github/workflows/contract.yml"
+  pull_request:
+    paths:
+      - "backend/src/**"
+      - "web/src/shared/api/**"
+      - ".github/workflows/contract.yml"
+
+jobs:
+  openapi-in-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Export OpenAPI (no server, no DB)
+        working-directory: backend
+        run: |
+          uv sync
+          uv run python scripts/export_openapi.py > "$RUNNER_TEMP/openapi.json"
+      - name: Regenerate web types and compare
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec openapi-typescript "$RUNNER_TEMP/openapi.json" -o "$RUNNER_TEMP/schema.d.ts"
+          diff -u src/shared/api/schema.d.ts "$RUNNER_TEMP/schema.d.ts" \
+            || { echo "::error::web API types are stale — run 'pnpm gen:api' with the backend running"; exit 1; }

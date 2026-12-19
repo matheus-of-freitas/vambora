@@ -3,8 +3,9 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from vambora.adapters.inbound.http.dependencies import Container, build_container
 from vambora.adapters.inbound.http.routers import (
@@ -18,6 +19,7 @@ from vambora.adapters.inbound.http.routers import (
     vehicles,
 )
 from vambora.shared.config import Settings
+from vambora.shared.errors import ProviderError
 
 
 def create_app(settings: Settings, *, container: Container | None = None) -> FastAPI:
@@ -38,13 +40,18 @@ def create_app(settings: Settings, *, container: Container | None = None) -> Fas
     # See plan.md "Appendix: Deployment (domain-deferred)".
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=(
-            ["*"] if settings.environment == "local" else settings.cors_origins_list
-        ),
+        allow_origins=(["*"] if settings.environment == "local" else settings.cors_origins_list),
         allow_credentials=False,
         allow_methods=["GET", "POST", "DELETE"],
         allow_headers=["*"],
     )
+
+    @app.exception_handler(ProviderError)
+    async def upstream_unavailable(_: Request, exc: ProviderError) -> JSONResponse:
+        # An upstream (OTP, a feed) being down is not a server bug: 503 lets
+        # clients fall back or retry instead of treating it as a crash.
+        return JSONResponse(status_code=503, content={"detail": f"upstream unavailable: {exc}"})
+
     app.include_router(health.router)
     app.include_router(vehicles.router)
     app.include_router(stops.router)

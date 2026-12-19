@@ -40,6 +40,7 @@ from vambora.application.commands.evaluate_alerts import EvaluateAlerts
 from vambora.application.commands.import_gtfs_catalog import ImportGtfsCatalog
 from vambora.application.commands.ingest_vehicle_positions import IngestVehiclePositions
 from vambora.application.commands.register_alert_rule import RegisterAlertRule
+from vambora.application.policies import EtaPolicy
 from vambora.application.queries.find_direct_lines import FindDirectLines
 from vambora.application.queries.find_nearby_stops import FindNearbyStops
 from vambora.application.queries.get_line_realtime import GetLineRealtime
@@ -117,6 +118,12 @@ def build_container(settings: Settings) -> Container:
     otp = OtpClient(base_url=settings.otp_url, http_client=http_client)
     snapshot_store = LocalSnapshotStore(Path(settings.snapshot_dir))
     event_bus = InProcEventBus()
+    eta = EtaPolicy(
+        fresh_seconds=settings.eta_fresh_seconds,
+        fallback_kmh=settings.eta_fallback_kmh,
+        max_horizon_seconds=settings.eta_max_horizon_seconds,
+        max_snap_m=settings.eta_max_snap_m,
+    )
     clock = SystemClock()
     ingest = IngestVehiclePositions(
         provider=sppo,
@@ -143,11 +150,11 @@ def build_container(settings: Settings) -> Container:
         get_line_shape=GetLineShape(repository=catalog_repository),
         get_line_stats=GetLineStats(repository=vehicle_repository),
         get_stop=GetStop(repository=catalog_repository),
-        get_stop_arrivals=GetStopArrivals(repository=catalog_repository, settings=settings),
-        get_stop_predictions=GetStopPredictions(
-            repository=prediction_repository, settings=settings
+        get_stop_arrivals=GetStopArrivals(
+            repository=catalog_repository, date_override=settings.gtfs_date_override
         ),
-        plan_trip=PlanTrip(engine=otp, settings=settings),
+        get_stop_predictions=GetStopPredictions(repository=prediction_repository, eta=eta),
+        plan_trip=PlanTrip(engine=otp, date_override=settings.gtfs_date_override),
         find_direct_lines=FindDirectLines(repository=catalog_repository),
         snapshot_store=snapshot_store,
         build_snapshot=BuildSnapshot(
@@ -163,7 +170,8 @@ def build_container(settings: Settings) -> Container:
             predictions=prediction_repository,
             notifier=notifier,
             clock=clock,
-            settings=settings,
+            eta=eta,
+            cooldown_seconds=settings.alert_cooldown_seconds,
         ),
         compact_tracking_data=CompactTrackingData(
             repository=vehicle_repository,

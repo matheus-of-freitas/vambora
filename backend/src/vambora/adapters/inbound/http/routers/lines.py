@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from vambora.adapters.inbound.http.dependencies import Container, container
 from vambora.adapters.inbound.http.schemas.catalog import RouteDTO
+from vambora.adapters.inbound.http.schemas.geojson import LineStringCollectionDTO
 from vambora.adapters.inbound.http.schemas.vehicle import (
     HourlyLineStatDTO,
     VehiclePositionDTO,
@@ -43,27 +44,16 @@ async def line_realtime(
     )
 
 
-@router.get("/{short_name}/shape")
+@router.get("/{short_name}/shape", response_model=LineStringCollectionDTO)
 async def line_shape(
     short_name: str,
     c: Container = Depends(container),
-) -> dict[str, object]:
+) -> LineStringCollectionDTO:
     """GeoJSON FeatureCollection with one LineString per distinct shape on the line."""
     shapes = await c.get_line_shape(short_name)
     if not shapes:
         raise HTTPException(status_code=404, detail="no shapes for this line")
-    features = [
-        {
-            "type": "Feature",
-            "geometry": {
-                "type": "LineString",
-                "coordinates": [[p.longitude, p.latitude] for p in pts],
-            },
-            "properties": {},
-        }
-        for pts in shapes
-    ]
-    return {"type": "FeatureCollection", "features": features}
+    return LineStringCollectionDTO.from_polylines(shapes)
 
 
 @router.get("/{short_name}/stats", response_model=list[HourlyLineStatDTO])

@@ -9,7 +9,17 @@ Each non-trivial architecture choice for `vambora-backend` lives here as a numbe
 | [0003](0003-postgres-timescaledb-postgis.md) | Accepted | PostgreSQL 16 + TimescaleDB + PostGIS as the single store |
 | [0004](0004-redis-cache-pubsub.md) | Accepted | Redis for cache and pub/sub |
 | [0005](0005-opentripplanner-routing.md) | Accepted | OpenTripPlanner v2 for multi-modal routing |
-| [0006](0006-aws-serverless-deploy.md) | Accepted | AWS serverless deployment (Lambda + managed Postgres); supersedes ADR-0011 hosting |
+| [0006](0006-aws-serverless-deploy.md) | Paused (see 0023) | AWS serverless deployment (Lambda + managed Postgres); supersedes ADR-0011 hosting |
+
+Newer decisions (numbered from 0021 because `plan.md` reserves 0006–0020) live in the docs site, under `docs/docs/adrs/`:
+
+| # | Title |
+|---|---|
+| [0021](../../../docs/docs/adrs/0021-gtfs-realtime-feed.md) | Live positions from SMTR GTFS-Realtime (SPPO API shut down) |
+| [0022](../../../docs/docs/adrs/0022-mobility-database-gtfs.md) | Static GTFS from the Mobility Database mirror |
+| [0023](../../../docs/docs/adrs/0023-local-first-tailscale.md) | Local-first hosting, phone access over Tailscale (pauses 0006) |
+| [0024](../../../docs/docs/adrs/0024-import-linter-layers.md) | Enforce hexagonal layers with import-linter |
+| [0025](../../../docs/docs/adrs/0025-direct-lines-query.md) | Direct-lines query instead of OTP for the commute board |
 
 ## When to write a new ADR
 
