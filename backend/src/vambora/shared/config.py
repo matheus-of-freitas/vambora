@@ -52,6 +52,15 @@ class Settings(BaseSettings):
     def _blank_override_is_none(cls, v: object) -> object:
         return None if v == "" else v
 
+    # Address search (commute "Casa" picker). Public OSM Nominatim by default;
+    # point at a self-hosted Nominatim to keep searches on your own machines.
+    geocoder_url: str = Field(default="https://nominatim.openstreetmap.org", alias="GEOCODER_URL")
+    # Identifies the app to the geocoder (required by its usage policy).
+    # Generic on purpose: no personal contact details.
+    geocoder_user_agent: str = Field(
+        default="vambora/0.1 (self-hosted commute app)", alias="GEOCODER_USER_AGENT"
+    )
+
     otp_url: str = Field(default="http://localhost:8080", alias="OTP_URL")
     # Routing depends on OpenTripPlanner, which isn't deployed in the
     # serverless setup. When false, POST /trips/plan returns 503 instead of

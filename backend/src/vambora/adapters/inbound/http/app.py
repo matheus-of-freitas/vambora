@@ -13,6 +13,7 @@ from vambora.adapters.inbound.http.routers import (
     alerts,
     health,
     lines,
+    places,
     snapshots,
     stops,
     trips,
@@ -57,6 +58,7 @@ def create_app(settings: Settings, *, container: Container | None = None) -> Fas
     app.include_router(stops.router)
     app.include_router(lines.router)
     app.include_router(trips.router)
+    app.include_router(places.router)
     app.include_router(snapshots.router)
     app.include_router(alerts.router)
     app.include_router(admin.router)

@@ -13,6 +13,7 @@ flowchart LR
 
     subgraph mac["Developer Mac (MagicDNS name on the tailnet)"]
         direction LR
+        ts{{"<b>tailscale serve</b><br/><small>HTTPS, tailnet only<br/>:8443 → :3000 · :10000 → :8002</small>"}}
         web["<b>Web PWA</b><br/><small>Next.js 15, React 19, MapLibre,<br/>TanStack Query, zustand<br/>pnpm dev -H 0.0.0.0 · :3000</small>"]
 
         subgraph proc["python -m vambora.main (one process)"]
@@ -33,9 +34,12 @@ flowchart LR
 
     gtfsrt[["SMTR GTFS-RT"]]
     mdb[["Mobility Database GTFS zip"]]
+    nominatim[["OSM Nominatim"]]
 
-    rider -- "HTTP :3000 (pages, JS)" --> web
-    rider -- "HTTP :8002 (JSON, from the browser)" --> api
+    rider -- "HTTPS :8443 (pages, JS)<br/>HTTPS :10000 (JSON)" --> ts
+    ts -- ":3000" --> web
+    ts -- ":8002" --> api
+    api -- "GET /search (≤ 1 req/s)<br/>GET /places/search only" --> nominatim
     api -- "SQL (asyncpg)" --> db
     api -- "GraphQL /otp/gtfs/v1<br/>(POST /trips/plan only)" --> otp
     api -- "write / read bundles" --> snap
@@ -45,7 +49,7 @@ flowchart LR
     api -- "POST /admin/catalog/import" --> mdb
 
     classDef ext fill:#666,color:#fff,stroke:#444
-    class gtfsrt,mdb ext
+    class gtfsrt,mdb,nominatim ext
 ```
 
 ## Containers

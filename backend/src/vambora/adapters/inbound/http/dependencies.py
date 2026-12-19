@@ -14,6 +14,7 @@ import httpx
 from fastapi import Request
 
 from vambora.adapters.outbound.event_bus.inproc import InProcEventBus
+from vambora.adapters.outbound.geocoding.nominatim import NominatimGeocoder
 from vambora.adapters.outbound.notifications.logging_notifier import LoggingNotifier
 from vambora.adapters.outbound.persistence.repositories.alert_rules import (
     PostgresAlertRuleRepository,
@@ -54,6 +55,7 @@ from vambora.application.queries.get_vehicle_history import GetVehicleHistory
 from vambora.application.queries.list_alert_rules import ListAlertRules
 from vambora.application.queries.list_routes import ListRoutes
 from vambora.application.queries.plan_trip import PlanTrip
+from vambora.application.queries.search_places import SearchPlaces
 from vambora.shared.config import Settings
 from vambora.shared.time import SystemClock
 
@@ -82,6 +84,7 @@ class Container:
     get_stop_predictions: GetStopPredictions
     plan_trip: PlanTrip
     find_direct_lines: FindDirectLines
+    search_places: SearchPlaces
     snapshot_store: LocalSnapshotStore
     build_snapshot: BuildSnapshot
     register_alert_rule: RegisterAlertRule
@@ -156,6 +159,13 @@ def build_container(settings: Settings) -> Container:
         get_stop_predictions=GetStopPredictions(repository=prediction_repository, eta=eta),
         plan_trip=PlanTrip(engine=otp, date_override=settings.gtfs_date_override),
         find_direct_lines=FindDirectLines(repository=catalog_repository),
+        search_places=SearchPlaces(
+            geocoder=NominatimGeocoder(
+                base_url=settings.geocoder_url,
+                http_client=http_client,
+                user_agent=settings.geocoder_user_agent,
+            )
+        ),
         snapshot_store=snapshot_store,
         build_snapshot=BuildSnapshot(
             repository=catalog_repository, store=snapshot_store, clock=clock

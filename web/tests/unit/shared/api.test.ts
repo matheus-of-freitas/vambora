@@ -7,6 +7,7 @@ import { fetchDirectLines } from "@/shared/api/direct-lines";
 import { ApiError, apiBaseUrl, unwrap } from "@/shared/api/http";
 import { fetchLineRealtime } from "@/shared/api/line-realtime";
 import { fetchLineShape } from "@/shared/api/line-shape";
+import { searchPlaces } from "@/shared/api/places";
 import { fetchBundle, fetchSnapshotLatest, isOfflineBundle } from "@/shared/api/snapshot";
 import { fetchStop } from "@/shared/api/stop";
 import { fetchStopArrivals } from "@/shared/api/stop-arrivals";
@@ -376,5 +377,17 @@ describe("snapshot", () => {
     expect(isOfflineBundle({ ...bundle(), line_shapes: [] })).toBe(false);
     expect(isOfflineBundle({ ...bundle(), headways: "x" })).toBe(false);
     expect(isOfflineBundle({ ...bundle(), stop_lines: undefined })).toBe(false);
+  });
+});
+
+describe("searchPlaces", () => {
+  it("sends q and limit to /places/search and returns the places", async () => {
+    const place = { label: "Rua X", detail: "", latitude: -22.9, longitude: -43.2 };
+    const fetchMock = mockFetch(() => json([place]));
+    expect(await searchPlaces("rua x", { limit: 3 })).toEqual([place]);
+    const url = requestUrl(fetchMock);
+    expect(url.pathname).toBe("/places/search");
+    expect(url.searchParams.get("q")).toBe("rua x");
+    expect(url.searchParams.get("limit")).toBe("3");
   });
 });

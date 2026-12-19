@@ -92,7 +92,7 @@ curl -X POST http://localhost:8002/admin/catalog/import
 ```
 
 On the phone open `https://<mac>.<tailnet>.ts.net:8443/commute`, set *Casa*
-by tapping the map, and check the *Ida*/*Volta* tabs.
+by searching the address (or tapping the map), and check the *Ida*/*Volta* tabs.
 
 ## Verify
 

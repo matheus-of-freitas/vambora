@@ -29,6 +29,7 @@ this site.
 | [0023](./0023-local-first-tailscale.md) | Accepted | Run locally and reach it over Tailscale instead of cloud hosting |
 | [0024](./0024-import-linter-layers.md) | Accepted | Enforce the hexagonal layer rule with import-linter in CI |
 | [0025](./0025-direct-lines-query.md) | Accepted | A GTFS direct-lines query, not OpenTripPlanner, for the commute board |
+| [0026](./0026-address-search-nominatim.md) | Accepted | Address search through a backend geocoder port (OSM Nominatim) |
 
 ### Numbering
 

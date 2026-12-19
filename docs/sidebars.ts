@@ -28,6 +28,7 @@ const sidebars: SidebarsConfig = {
         "adrs/local-first-tailscale",
         "adrs/import-linter-layers",
         "adrs/direct-lines-query",
+        "adrs/address-search-nominatim",
       ],
     },
     {
@@ -43,7 +44,12 @@ const sidebars: SidebarsConfig = {
     {
       type: "category",
       label: "Data sources",
-      items: ["data-sources/gtfs-realtime", "data-sources/gtfs-static", "data-sources/sppo"],
+      items: [
+        "data-sources/gtfs-realtime",
+        "data-sources/gtfs-static",
+        "data-sources/nominatim",
+        "data-sources/sppo",
+      ],
     },
     {
       type: "category",

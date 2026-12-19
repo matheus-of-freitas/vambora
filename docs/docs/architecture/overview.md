@@ -106,6 +106,7 @@ reuse it too. Tests swap adapters by constructing use cases with fakes.
 | `predictions` | Naive ETAs from live GPS projected along route shapes | Implemented |
 | `routing` | Multi-modal itineraries via OpenTripPlanner | Implemented (needs OTP running) |
 | `alerts` | Device-scoped geofence/ETA rules, server-side evaluation | Implemented (push delivery stubbed) |
+| `places` | Address search for saved places (`Geocoder` port → Nominatim) | Implemented |
 | `user` | Device identity, favorites | Client-side only (localStorage / IndexedDB) |
 
 ## Web layers

@@ -12,10 +12,12 @@ buses at the boarding stop, live when possible.
 ## What the rider sees
 
 1. **Two saved places.** *Casa* (home) and *UERJ* (preset to the Maracanã
-   campus, editable). Each is set by tapping or dragging a pin on a map; there
-   is no address search (no geocoding). Places are stored **only in the
-   browser's `localStorage`** (key `vambora:places:v1`). The home location
-   leaves the device only as query coordinates to the Vambora API.
+   campus, editable). Each is set by **typing the address** (*Buscar*, then
+   pick a result: the map flies there and drops the pin) and/or by tapping or
+   dragging the pin. Places are stored **only in the browser's `localStorage`**
+   (key `vambora:places:v1`). The home location leaves the device only as query
+   coordinates to the Vambora API; a typed address goes to the API once, which
+   looks it up in OSM Nominatim ([Address search](#backend-get-placessearch)).
 2. **Two tabs.** *Ida* (Casa → UERJ) and *Volta* (UERJ → Casa). The default
    tab follows the clock in BRT: before 12:00 → Ida, from 12:00 → Volta.
 3. **One card per line and direction**, up to 6 (with "show more"):
@@ -28,6 +30,66 @@ buses at the boarding stop, live when possible.
    Favourites are the same on-device favourites used elsewhere in the app.
 
 Sequence diagram of the requests: [Data flow → Commute board](../architecture/data-flow.md#2-commute-board-request).
+
+## Backend: `GET /places/search`
+
+```
+GET /places/search?q=rua%20haddock%20lobo%2010&limit=5
+```
+
+| Param | Default | Range | Meaning |
+|---|---|---|---|
+| `q` | required | 1–200 chars | Typed address; fewer than 3 non-blank chars → `[]` without a lookup |
+| `limit` | `5` | 1–10 | Max results |
+
+Response: `PlaceDTO[]` — `label` (street + number, or a place name), `detail`
+(street for named places, neighbourhood, city), `latitude`, `longitude`.
+Only results inside the Rio de Janeiro municipality; look-alike street segments
+collapsed. 503 when the geocoder is unreachable or rate-limits.
+Provider details and usage policy: [Nominatim](../data-sources/nominatim.md);
+decision: [ADR-0026](../adrs/0026-address-search-nominatim.md).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Rider
+    participant Ed as Place editor (web)
+    participant API as FastAPI /places/search
+    participant SP as SearchPlaces
+    participant NG as NominatimGeocoder
+    participant OSM as OSM Nominatim
+
+    Rider->>Ed: types address, presses Buscar (no autocomplete)
+    Ed->>API: GET /places/search?q=…
+    API->>SP: __call__(q, limit)
+    SP->>SP: trim; < 3 chars → []
+    SP->>NG: search(q, within=Rio, limit)
+    alt cached (24 h)
+        NG-->>SP: cached places
+    else
+        NG->>NG: wait so calls are ≥ 1 s apart
+        NG->>OSM: GET /search?…&viewbox=Rio&bounded=1
+        OSM-->>NG: jsonv2 rows
+        NG->>NG: parse, cache
+        NG-->>SP: places
+    end
+    SP->>SP: drop outside Rio, collapse duplicates
+    SP-->>API: places
+    API-->>Ed: PlaceDTO[]
+    Rider->>Ed: picks a result
+    Ed->>Ed: pin + fly map there (zoom 17)<br/>"Confira o pino…"
+    Rider->>Ed: drags pin if needed, Salvar
+    Ed->>Ed: localStorage (coordinates only)
+```
+
+| Layer | File |
+|---|---|
+| Web | `features/commute/address-search.tsx`, `place-editor.tsx`, `shared/api/places.ts`, `PlacePickerMap` `focus` prop |
+| Inbound adapter | `adapters/inbound/http/routers/places.py`, `schemas/place.py` |
+| Application query | `application/queries/search_places.py` (`SearchPlaces`) |
+| Port | `ports/outbound/geocoder.py` (`Geocoder`) |
+| Outbound adapter | `adapters/outbound/geocoding/nominatim.py` (`NominatimGeocoder`) |
+| Domain | `domain/places/place.py` (`GeocodedPlace`, `MapBounds`, `RIO_DE_JANEIRO`) |
 
 ## Backend: `GET /trips/direct`
 

@@ -8,15 +8,21 @@ vi.mock("@/shared/components/map/place-picker-map", () => ({
   PlacePickerMap: ({
     value,
     fallbackCenter,
+    focus,
     onPick,
   }: {
     value: { lat: number; lon: number } | null;
     fallbackCenter: { lat: number; lon: number };
+    focus?: { lat: number; lon: number } | null;
     onPick: (lat: number, lon: number) => void;
   }) => (
-    <div data-testid="picker" data-center={`${fallbackCenter.lat},${fallbackCenter.lon}`}>
+    <div
+      data-testid="picker"
+      data-center={`${fallbackCenter.lat},${fallbackCenter.lon}`}
+      data-focus={focus ? `${focus.lat},${focus.lon}` : ""}
+    >
       {value ? `pin ${value.lat},${value.lon}` : "no pin"}
-      <button type="button" onClick={() => onPick(-22.9205, -43.2154)}>
+      <button type="button" onClick={() => onPick(-22.9133, -43.205)}>
         pick
       </button>
     </div>
@@ -42,19 +48,21 @@ import { arrival, directLine, prediction, stop } from "../helpers/fixtures";
 import { renderWithQuery } from "../helpers/render";
 
 const STORAGE_KEY = "vambora:places:v1";
-const CASA = { label: "Casa", lat: -22.9205, lon: -43.2154 };
+const CASA = { label: "Casa", lat: -22.9133, lon: -43.205 };
 const UERJ = { lat: -22.9116, lon: -43.2365 };
 
 interface Backend {
+  places: unknown[];
   direct: DirectLine[] | "error";
   predictions: Record<string, ArrivalPrediction[]>;
   arrivals: Record<string, ScheduledArrival[]>;
 }
 
 const serve = (backend: Partial<Backend> = {}) => {
-  const b: Backend = { direct: [], predictions: {}, arrivals: {}, ...backend };
+  const b: Backend = { places: [], direct: [], predictions: {}, arrivals: {}, ...backend };
   return mockFetch((req) => {
     const url = new URL(req.url);
+    if (url.pathname === "/places/search") return json(b.places);
     if (url.pathname === "/trips/direct") {
       return b.direct === "error" ? json({ detail: "boom" }, 500) : json(b.direct);
     }
@@ -115,7 +123,7 @@ describe("CommuteBoard — places", () => {
     renderWithQuery(<CommuteBoard />);
 
     fireEvent.click(await screen.findByRole("button", { name: "pick" }));
-    expect(screen.getByText("pin -22.9205,-43.2154")).toBeTruthy();
+    expect(screen.getByText("pin -22.9133,-43.205")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Salvar Casa" }));
 
     expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}")).toMatchObject({
@@ -127,6 +135,40 @@ describe("CommuteBoard — places", () => {
     expect(directQueries(fetchMock)).toEqual([
       { from: [CASA.lat, CASA.lon], to: [UERJ.lat, UERJ.lon], radius: "400" },
     ]);
+  });
+
+  it("searching an address pins the result, flies the map there and saves it", async () => {
+    const place = {
+      label: "Rua Haddock Lobo, 10",
+      detail: "Estácio · Rio de Janeiro",
+      latitude: -22.9133,
+      longitude: -43.205,
+    };
+    const fetchMock = serve({ places: [place], direct: [directLine()] });
+    renderWithQuery(<CommuteBoard />);
+
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Endereço" }), {
+      target: { value: "haddock lobo 10" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Rua Haddock Lobo, 10/ }));
+
+    expect(screen.getByText("pin -22.9133,-43.205")).toBeTruthy();
+    expect(screen.getByTestId("picker").dataset.focus).toBe("-22.9133,-43.205");
+    expect(screen.getByText(/Confira o pino no mapa/)).toBeTruthy();
+    const search = fetchMock.mock.calls
+      .map((c) => new URL(c[0].url))
+      .find((u) => u.pathname === "/places/search");
+    expect(search?.searchParams.get("q")).toBe("haddock lobo 10");
+
+    // Adjusting by hand drops the "check the pin" hint.
+    fireEvent.click(screen.getByRole("button", { name: "pick" }));
+    expect(screen.queryByText(/Confira o pino no mapa/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar Casa" }));
+    expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}")).toMatchObject({
+      casa: CASA,
+    });
   });
 
   it("an existing Casa skips the editor; Editar opens it with Cancelar", async () => {

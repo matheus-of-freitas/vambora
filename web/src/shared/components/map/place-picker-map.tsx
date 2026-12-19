@@ -13,11 +13,13 @@ interface Props {
   /** Where to center when there is no pin yet. */
   fallbackCenter: { lat: number; lon: number };
   onPick: (lat: number, lon: number) => void;
+  /** Fly here (street zoom) whenever this object changes, e.g. after an address search. */
+  focus?: { lat: number; lon: number } | null;
   className?: string;
 }
 
-/** Tap (or drag the pin) to choose a location. No geocoding: nothing leaves the device. */
-export const PlacePickerMap = ({ value, fallbackCenter, onPick, className }: Props) => {
+/** Tap (or drag the pin) to choose a location; `focus` recenters it (address search). */
+export const PlacePickerMap = ({ value, fallbackCenter, onPick, focus, className }: Props) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
@@ -65,6 +67,14 @@ export const PlacePickerMap = ({ value, fallbackCenter, onPick, className }: Pro
       markerRef.current.setLngLat([value.lon, value.lat]);
     }
   }, [value]);
+
+  useEffect(() => {
+    if (!focus || !mapRef.current) return;
+    mapRef.current.flyTo({
+      center: [focus.lon, focus.lat],
+      zoom: Math.max(mapRef.current.getZoom(), 17),
+    });
+  }, [focus]);
 
   return <div ref={containerRef} className={className} data-testid="place-picker-map" />;
 };

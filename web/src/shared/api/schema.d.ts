@@ -243,6 +243,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/places/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Places
+         * @description Find an address in Rio de Janeiro (OpenStreetMap Nominatim).
+         *
+         *     Call only on an explicit search, not per keystroke. Fewer than 3
+         *     characters returns ``[]``; 503 when the geocoder is unreachable.
+         */
+        get: operations["search_places_places_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/snapshots/latest": {
         parameters: {
             query?: never;
@@ -596,6 +619,20 @@ export interface components {
                 number,
                 number
             ][];
+        };
+        /**
+         * PlaceDTO
+         * @description An address-search result.
+         */
+        PlaceDTO: {
+            /** Label */
+            label: string;
+            /** Detail */
+            detail: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
         };
         /** PlanTripRequest */
         PlanTripRequest: {
@@ -1141,6 +1178,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DirectLineDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_places_places_search_get: {
+        parameters: {
+            query: {
+                /** @description Typed address */
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceDTO"][];
                 };
             };
             /** @description Validation Error */

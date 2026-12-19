@@ -129,4 +129,5 @@ modules = [
     "vambora.domain.tracking",
     "vambora.domain.catalog",
     "vambora.domain.alerts",
+    "vambora.domain.places",
 ]

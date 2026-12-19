@@ -30,7 +30,8 @@ Terms used consistently across code, docs, conversations, and PR descriptions. I
 - **Direct line** — a line whose single trip serves a stop near the origin and, later in the same trip, a stop near the destination (no transfer). See [Commute board](../features/commute.md).
 - **Board / alight stop** — where the rider gets on / off a direct line.
 - **Door-to-door time** — walk to the board stop + scheduled ride + walk from the alight stop, excluding the wait.
-- **Saved place** — *Casa* or *UERJ*, stored only on the device.
+- **Saved place** — *Casa* or *UERJ*, stored only on the device. Set by tapping the map or by address search.
+- **Geocoding** — turning a typed address into coordinates (`Geocoder` port, OSM Nominatim). See [Nominatim](../data-sources/nominatim.md).
 - **Ida / Volta** — the two directions of the commute: Casa → UERJ and UERJ → Casa.
 
 ## Identity and timing

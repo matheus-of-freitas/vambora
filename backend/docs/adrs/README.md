@@ -20,6 +20,7 @@ Newer decisions (numbered from 0021 because `plan.md` reserves 0006–0020) live
 | [0023](../../../docs/docs/adrs/0023-local-first-tailscale.md) | Local-first hosting, phone access over Tailscale (pauses 0006) |
 | [0024](../../../docs/docs/adrs/0024-import-linter-layers.md) | Enforce hexagonal layers with import-linter |
 | [0025](../../../docs/docs/adrs/0025-direct-lines-query.md) | Direct-lines query instead of OTP for the commute board |
+| [0026](../../../docs/docs/adrs/0026-address-search-nominatim.md) | Address search via a geocoder port (OSM Nominatim) |
 
 ## When to write a new ADR
 
