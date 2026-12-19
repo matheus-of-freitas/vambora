@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -30,7 +32,14 @@ class Settings(BaseSettings):
     # policy owns it).
     retention_hours: int = Field(default=24, alias="RETENTION_HOURS")
 
-    sppo_url: str = Field(alias="SPPO_URL")
+    # Live bus positions. "gtfs_rt" is SMTR's GTFS-Realtime feed (current);
+    # "sppo" is the legacy JSON API, shut down in Nov 2026.
+    vehicle_feed: Literal["gtfs_rt", "sppo"] = Field(default="gtfs_rt", alias="VEHICLE_FEED")
+    gtfs_rt_vehicles_url: str = Field(
+        default="https://dados.mobilidade.rio/gtfs/realtime/onibus/vehicle-positions",
+        alias="GTFS_RT_VEHICLES_URL",
+    )
+    sppo_url: str = Field(default="https://dados.mobilidade.rio/gps/sppo", alias="SPPO_URL")
     sppo_poll_interval_seconds: int = Field(default=30, alias="SPPO_POLL_INTERVAL_SECONDS")
     sppo_window_seconds: int = Field(default=45, alias="SPPO_WINDOW_SECONDS")
 
@@ -55,9 +64,7 @@ class Settings(BaseSettings):
     # A transfer with less slack than this is flagged "apertada" (tight) in
     # the planner. Rio's GTFS has no transfers.txt, so this derived slack is
     # the honest connection-reliability signal (see plan.md Appendix: OTP).
-    routing_tight_transfer_seconds: int = Field(
-        default=180, alias="ROUTING_TIGHT_TRANSFER_SECONDS"
-    )
+    routing_tight_transfer_seconds: int = Field(default=180, alias="ROUTING_TIGHT_TRANSFER_SECONDS")
 
     # Naive ETA tuning (plan.md decision #7). fresh_seconds gates vehicle
     # liveness on received_at; fallback floors the speed so a stopped bus

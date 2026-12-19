@@ -220,6 +220,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trips/direct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Direct Lines
+         * @description Bus lines that go from one place to the other without a transfer.
+         *
+         *     Uses only the static GTFS catalog, so it works without OpenTripPlanner.
+         *     One option per line and direction, fastest walk + ride first.
+         */
+        get: operations["direct_lines_trips_direct_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/snapshots/latest": {
         parameters: {
             query?: never;
@@ -399,6 +422,38 @@ export interface components {
             stop_id: string;
             /** Threshold Minutes */
             threshold_minutes: number;
+        };
+        /**
+         * DirectLineDTO
+         * @description A no-transfer option between two places (GTFS only, no trip planner).
+         */
+        DirectLineDTO: {
+            /** Route Id */
+            route_id: string;
+            /** Short Name */
+            short_name: string;
+            /** Long Name */
+            long_name: string;
+            /** Color */
+            color: string | null;
+            /** Text Color */
+            text_color: string | null;
+            /** Direction Id */
+            direction_id: number | null;
+            /** Headsign */
+            headsign: string | null;
+            board_stop: components["schemas"]["StopDTO"];
+            alight_stop: components["schemas"]["StopDTO"];
+            /** Walk To Board M */
+            walk_to_board_m: number;
+            /** Walk From Alight M */
+            walk_from_alight_m: number;
+            /** Ride Stops */
+            ride_stops: number;
+            /** Ride Seconds */
+            ride_seconds: number;
+            /** Door To Door Seconds */
+            door_to_door_seconds: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1026,6 +1081,42 @@ export interface operations {
             };
         };
     };
+    direct_lines_trips_direct_get: {
+        parameters: {
+            query: {
+                from_lat: number;
+                from_lon: number;
+                to_lat: number;
+                to_lon: number;
+                radius_m?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectLineDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     latest_snapshot_snapshots_latest_get: {
         parameters: {
             query?: never;
@@ -1173,7 +1264,9 @@ export interface operations {
     import_catalog_admin_catalog_import_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-admin-token"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1188,12 +1281,23 @@ export interface operations {
                     "application/json": components["schemas"]["ImportResultDTO"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     build_snapshot_admin_snapshots_build_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-admin-token"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1206,6 +1310,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SnapshotLatestDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

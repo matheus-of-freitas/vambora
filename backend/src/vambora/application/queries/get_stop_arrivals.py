@@ -1,10 +1,9 @@
 """Resolve "next scheduled arrivals at this stop" against the GTFS catalog.
 
-The Rio TUMI GTFS mirror is stale (calendar runs through 2025-05-31, while we
-are well past that). Without an override the query returns empty for the
-current date. Set the ``GTFS_DATE_OVERRIDE`` environment variable
-(``YYYY-MM-DD``) to project arrivals against a date inside the calendar window
-for local development. See plan.md "Appendix: GTFS Quirks".
+Projects against today's date in Rio. The current feed (Mobility Database
+mirror of the SMTR feed) has a calendar through 2027, so no override is
+needed. ``GTFS_DATE_OVERRIDE`` (``YYYY-MM-DD``) is kept for replaying an
+older or stale feed in development. See plan.md "Appendix: GTFS Quirks".
 """
 
 from __future__ import annotations

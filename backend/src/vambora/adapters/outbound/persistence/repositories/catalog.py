@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import text
 
 from vambora.adapters.outbound.persistence.unit_of_work import Database
-from vambora.domain.catalog import Route, ScheduledArrival, Stop
+from vambora.domain.catalog import DirectLineOption, Route, ScheduledArrival, Stop
 from vambora.domain.shared.types import Coordinate
 from vambora.ports.outbound.gtfs_provider import GtfsBundle
 
@@ -456,6 +456,76 @@ class PostgresCatalogRepository:
             )
             return [_to_arrival(dict(row._mapping)) for row in result]
 
+    async def direct_line_candidates(
+        self, *, origin: Coordinate, destination: Coordinate, radius_m: int
+    ) -> list[DirectLineOption]:
+        sql = text(
+            """
+            WITH near_origin AS (
+                SELECT stop_id,
+                       ST_Distance(position,
+                           ST_SetSRID(ST_MakePoint(:o_lon, :o_lat), 4326)::geography) AS walk_m
+                FROM gtfs_stops
+                WHERE ST_DWithin(position,
+                    ST_SetSRID(ST_MakePoint(:o_lon, :o_lat), 4326)::geography, :radius)
+            ),
+            near_destination AS (
+                SELECT stop_id,
+                       ST_Distance(position,
+                           ST_SetSRID(ST_MakePoint(:d_lon, :d_lat), 4326)::geography) AS walk_m
+                FROM gtfs_stops
+                WHERE ST_DWithin(position,
+                    ST_SetSRID(ST_MakePoint(:d_lon, :d_lat), 4326)::geography, :radius)
+            ),
+            boards AS (
+                SELECT st.trip_id, st.stop_id, st.stop_sequence, st.departure_seconds, o.walk_m
+                FROM gtfs_stop_times st JOIN near_origin o USING (stop_id)
+            ),
+            alights AS (
+                SELECT st.trip_id, st.stop_id, st.stop_sequence, st.arrival_seconds, d.walk_m
+                FROM gtfs_stop_times st JOIN near_destination d USING (stop_id)
+            ),
+            pairs AS (
+                SELECT DISTINCT ON (t.route_id, t.direction_id, b.stop_id, a.stop_id)
+                       t.route_id, t.direction_id, t.headsign,
+                       b.stop_id AS board_id, a.stop_id AS alight_id,
+                       b.walk_m AS walk_to_board_m, a.walk_m AS walk_from_alight_m,
+                       a.stop_sequence - b.stop_sequence AS ride_stops,
+                       a.arrival_seconds - b.departure_seconds AS ride_seconds
+                FROM boards b
+                JOIN alights a ON a.trip_id = b.trip_id AND a.stop_sequence > b.stop_sequence
+                JOIN gtfs_trips t ON t.trip_id = b.trip_id
+                ORDER BY t.route_id, t.direction_id, b.stop_id, a.stop_id,
+                         a.arrival_seconds - b.departure_seconds,
+                         a.stop_sequence - b.stop_sequence
+            )
+            SELECT p.*,
+                   r.short_name, r.long_name, r.color, r.text_color,
+                   bs.code AS b_code, bs.name AS b_name,
+                   ST_Y(bs.position::geometry) AS b_lat, ST_X(bs.position::geometry) AS b_lon,
+                   bs.parent_station AS b_parent, bs.wheelchair_boarding AS b_wheelchair,
+                   ast.code AS a_code, ast.name AS a_name,
+                   ST_Y(ast.position::geometry) AS a_lat, ST_X(ast.position::geometry) AS a_lon,
+                   ast.parent_station AS a_parent, ast.wheelchair_boarding AS a_wheelchair
+            FROM pairs p
+            JOIN gtfs_routes r USING (route_id)
+            JOIN gtfs_stops bs ON bs.stop_id = p.board_id
+            JOIN gtfs_stops ast ON ast.stop_id = p.alight_id
+            """
+        )
+        async with self._db.connection() as conn:
+            result = await conn.execute(
+                sql,
+                {
+                    "o_lat": origin.latitude,
+                    "o_lon": origin.longitude,
+                    "d_lat": destination.latitude,
+                    "d_lon": destination.longitude,
+                    "radius": radius_m,
+                },
+            )
+            return [_to_direct_line(dict(row._mapping)) for row in result]
+
     async def shapes_for_line(self, short_name: str) -> list[list[Coordinate]]:
         sql = text(
             """
@@ -548,9 +618,7 @@ class PostgresCatalogRepository:
             }
 
     async def latest_feed_version(self) -> str | None:
-        sql = text(
-            "SELECT feed_version FROM gtfs_imports ORDER BY imported_at DESC LIMIT 1"
-        )
+        sql = text("SELECT feed_version FROM gtfs_imports ORDER BY imported_at DESC LIMIT 1")
         async with self._db.connection() as conn:
             result = await conn.execute(sql)
             row = result.first()
@@ -571,6 +639,37 @@ class PostgresCatalogRepository:
             for row in result:
                 out.setdefault(row._mapping["stop_id"], []).append(row._mapping["short_name"])
         return {stop_id: sorted(set(lines)) for stop_id, lines in out.items()}
+
+
+def _to_direct_line(row: Mapping[str, Any]) -> DirectLineOption:
+    def stop(prefix: str, stop_id: str) -> Stop:
+        return _to_stop(
+            {
+                "stop_id": stop_id,
+                "code": row[f"{prefix}_code"],
+                "name": row[f"{prefix}_name"],
+                "latitude": row[f"{prefix}_lat"],
+                "longitude": row[f"{prefix}_lon"],
+                "parent_station": row[f"{prefix}_parent"],
+                "wheelchair_boarding": row[f"{prefix}_wheelchair"],
+            }
+        )
+
+    return DirectLineOption(
+        route_id=row["route_id"],
+        short_name=row["short_name"],
+        long_name=row["long_name"],
+        color=row["color"],
+        text_color=row["text_color"],
+        direction_id=row["direction_id"],
+        headsign=row["headsign"],
+        board_stop=stop("b", row["board_id"]),
+        alight_stop=stop("a", row["alight_id"]),
+        walk_to_board_m=float(row["walk_to_board_m"]),
+        walk_from_alight_m=float(row["walk_from_alight_m"]),
+        ride_stops=int(row["ride_stops"]),
+        ride_seconds=int(row["ride_seconds"]),
+    )
 
 
 def _to_stop(row: Mapping[str, Any]) -> Stop:

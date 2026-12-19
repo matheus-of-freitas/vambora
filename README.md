@@ -2,7 +2,7 @@
 
 > Real-time tracking, multi-modal routing, and proximity alerts for Rio de Janeiro public transit. Open-source, near-zero hosting cost.
 
-Vambora ingests Rio's live bus feed (SPPO / RJ-SMTR) and the static GTFS
+Vambora ingests Rio's live bus feed (SMTR GTFS-Realtime; the legacy SPPO API was shut down in Nov 2026) and the static GTFS
 catalog, and serves a fast PWA: buses moving on a map, line/stop pages,
 naive real-time ETAs, a trip planner, and geofence alerts — with a full
 offline mode.
@@ -34,6 +34,9 @@ offline mode.
   arrivals.
 - **Naive ETAs** — PostGIS linear-extrapolation predictions from the latest
   live GPS along the route geometry; realtime-vs-scheduled badge.
+- **Commute board** (`/commute`) — save Casa + UERJ (on-device only), see the
+  lines that connect them without a transfer (from GTFS, no OTP needed) with
+  live/scheduled next buses at the boarding stop.
 - **Trip planning** — OpenTripPlanner v2; itineraries with derived
   connection-reliability hints (Rio's GTFS has no `transfers.txt`).
 - **Alerts** — device-scoped geofence rules, server-side evaluation worker
@@ -50,6 +53,16 @@ Everything runs locally with no cloud accounts. Per-component setup:
   (Postgres+TimescaleDB+PostGIS, Redis, OpenTripPlanner) + `uv` + Alembic.
 - Web: [`web/README.md`](web/README.md) — `pnpm install && pnpm dev`.
 - Docs site: [`docs/README.md`](docs/README.md) — `pnpm install && pnpm start`.
+
+### Using it from your phone (Tailscale)
+
+With the Mac and the phone on the same tailnet, no deploy is needed:
+
+1. Backend: `cd backend && uv run python -m vambora.main` (API + live poller,
+   listens on `0.0.0.0:8002`).
+2. Web: in `web/.env.local` set `NEXT_PUBLIC_API_BASE_URL=http://<mac>.<tailnet>.ts.net:8002`
+   and `DEV_ALLOWED_ORIGINS=<mac>.<tailnet>.ts.net`, then `pnpm dev -H 0.0.0.0`.
+3. On the phone open `http://<mac>.<tailnet>.ts.net:3000/commute`.
 
 ## Tests
 
