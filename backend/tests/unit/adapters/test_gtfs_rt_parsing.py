@@ -27,7 +27,8 @@ def _feed(*vehicles: tuple[str, str, float, int]) -> bytes:
         e.vehicle.position.longitude = -43.2365
         e.vehicle.position.speed = speed
         e.vehicle.timestamp = int((NOW - timedelta(seconds=age)).timestamp())
-    return feed.SerializeToString()
+    payload: bytes = feed.SerializeToString()
+    return payload
 
 
 @pytest.mark.parametrize(

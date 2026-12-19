@@ -24,7 +24,7 @@ from vambora.ports.outbound.gtfs_provider import GtfsBundle
 
 pytestmark = pytest.mark.integration
 
-HOME = Coordinate(latitude=-22.9198, longitude=-43.2151)
+HOME = Coordinate(latitude=-22.9133, longitude=-43.2050)
 UERJ = Coordinate(latitude=-22.9116, longitude=-43.2365)
 
 
@@ -79,9 +79,9 @@ def _bundle() -> GtfsBundle:
     # HOME_A (~0 m from HOME) and HOME_B (~250 m) both near home; UERJ_S at UERJ;
     # MID in between (outside both radii); FAR well outside everything.
     stops = [
-        _stop("HOME_A", -22.9198, -43.2151),
-        _stop("HOME_B", -22.9198, -43.2175),
-        _stop("MID", -22.9150, -43.2250),
+        _stop("HOME_A", -22.9133, -43.2050),
+        _stop("HOME_B", -22.9133, -43.2074),
+        _stop("MID", -22.9125, -43.2200),
         _stop("UERJ_S", -22.9116, -43.2365),
         _stop("FAR", -22.9800, -43.2000),
     ]

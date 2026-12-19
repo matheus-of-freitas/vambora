@@ -24,8 +24,12 @@ def test_cors_origins_list_parses_trims_and_drops_empties() -> None:
 def _cors_allow_origins(settings: Settings) -> list[str]:
     app = create_app(settings)
     for mw in app.user_middleware:
-        if mw.cls is CORSMiddleware:
-            return list(mw.kwargs["allow_origins"])
+        # ``Middleware.cls`` is typed as a factory protocol; widen to compare identity.
+        cls: object = mw.cls
+        if cls is CORSMiddleware:
+            origins = mw.kwargs["allow_origins"]
+            assert isinstance(origins, list)
+            return [str(o) for o in origins]
     raise AssertionError("CORSMiddleware not installed")
 
 

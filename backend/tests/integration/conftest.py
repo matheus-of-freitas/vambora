@@ -45,7 +45,7 @@ def pg_container() -> Iterator[PostgresContainer]:
 def sync_url(pg_container: PostgresContainer) -> str:
     """Sync URL for Alembic. testcontainers gives us a psycopg2-style URL by
     default; rewrite to psycopg (v3) which we use in dev too."""
-    raw = pg_container.get_connection_url()
+    raw = str(pg_container.get_connection_url())
     if raw.startswith("postgresql+psycopg2://"):
         return raw.replace("postgresql+psycopg2://", "postgresql+psycopg://", 1)
     if raw.startswith("postgresql://"):
@@ -56,7 +56,7 @@ def sync_url(pg_container: PostgresContainer) -> str:
 @pytest.fixture(scope="session")
 def async_url(pg_container: PostgresContainer) -> str:
     """Async URL for the production code path."""
-    raw = pg_container.get_connection_url()
+    raw = str(pg_container.get_connection_url())
     if raw.startswith("postgresql+psycopg2://"):
         return raw.replace("postgresql+psycopg2://", "postgresql+asyncpg://", 1)
     if raw.startswith("postgresql://"):

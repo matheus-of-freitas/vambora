@@ -5,24 +5,17 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from vambora.application.commands.evaluate_alerts import EvaluateAlerts
+from vambora.application.policies import EtaPolicy
 from vambora.domain.alerts import AlertRule, AlertTrigger
 from vambora.domain.predictions import ArrivalPrediction
-from vambora.shared.config import Settings
 
 pytestmark = pytest.mark.unit
 
 _NOW = datetime(2026, 5, 16, 12, 0, tzinfo=UTC)
 
 
-def _settings() -> Settings:
-    # Bypass env/validation; set only what EvaluateAlerts reads.
-    return Settings.model_construct(
-        eta_fresh_seconds=180,
-        eta_fallback_kmh=15.0,
-        eta_max_horizon_seconds=3600,
-        eta_max_snap_m=150.0,
-        alert_cooldown_seconds=600,
-    )
+_ETA = EtaPolicy(fresh_seconds=180, fallback_kmh=15.0, max_horizon_seconds=3600, max_snap_m=150.0)
+_COOLDOWN_SECONDS = 600
 
 
 def _rule(*, line: str = "639", threshold: int = 10, last: datetime | None = None) -> AlertRule:
@@ -55,6 +48,22 @@ class _FakeRules:
         self._rules = rules
         self.triggered: list[tuple[str, datetime]] = []
 
+    async def add(
+        self,
+        *,
+        device_id: str,
+        line_short_name: str,
+        stop_id: str,
+        threshold_minutes: int,
+    ) -> AlertRule:
+        raise NotImplementedError
+
+    async def delete(self, rule_id: str) -> bool:
+        raise NotImplementedError
+
+    async def list_for_device(self, device_id: str) -> list[AlertRule]:
+        raise NotImplementedError
+
     async def all_rules(self) -> list[AlertRule]:
         return self._rules
 
@@ -85,11 +94,12 @@ class _FixedClock:
 
 def _make(rules: _FakeRules, preds: _FakePredictions, notifier: _FakeNotifier) -> EvaluateAlerts:
     return EvaluateAlerts(
-        rules=rules,  # type: ignore[arg-type]
-        predictions=preds,  # type: ignore[arg-type]
-        notifier=notifier,  # type: ignore[arg-type]
+        rules=rules,
+        predictions=preds,
+        notifier=notifier,
         clock=_FixedClock(),
-        settings=_settings(),
+        eta=_ETA,
+        cooldown_seconds=_COOLDOWN_SECONDS,
     )
 
 
